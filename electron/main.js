@@ -10,6 +10,7 @@ const { autoUpdater } = require('electron-updater');
 const { ADMIN_EMAIL, deleteUserCompletely } = require('./delete-service');
 const { listDashboardUsers, saveDashboardUser } = require('./dashboard-access-service');
 const { createUpdateManager } = require('./update-service');
+const { fetchSecureDocument } = require('./document-service');
 
 const PROJECT_ID = 'care-2a20d';
 const DATABASE_URL = 'https://care-2a20d-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -179,6 +180,18 @@ function registerIpc() {
   ipcMain.handle('admin:configure-credentials', async (event) => {
     assertLocalRenderer(event);
     return configureCredential();
+  });
+
+  ipcMain.handle('admin:fetch-secure-document', async (event, request) => {
+    assertLocalRenderer(event);
+    const { auth } = await servicesFor();
+    await verifyDesktopAdmin(auth, request?.idToken);
+    const document = await fetchSecureDocument({ rawUrl: request?.url, idToken: request?.idToken });
+    return {
+      bytes: new Uint8Array(document.bytes),
+      mimeType: document.mimeType,
+      filename: document.filename,
+    };
   });
 
   ipcMain.handle('portal:open-seylan', async (event) => {

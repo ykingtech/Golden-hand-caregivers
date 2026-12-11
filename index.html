@@ -239,14 +239,26 @@
                 </div>
 
                 <!-- 3. VERIFICATION (KYC) -->
-                <div id="section-verification" class="hidden">
+                <div id="section-verification" class="hidden space-y-5">
+                    <div class="grid grid-cols-2 xl:grid-cols-6 gap-3">
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Total</p><p id="kyc-stat-total" class="mt-1 text-2xl font-black text-slate-900">0</p></div>
+                        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm"><p class="text-[10px] font-black uppercase tracking-widest text-amber-700">Pending</p><p id="kyc-stat-pending" class="mt-1 text-2xl font-black text-amber-800">0</p></div>
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm"><p class="text-[10px] font-black uppercase tracking-widest text-emerald-700">Approved</p><p id="kyc-stat-approved" class="mt-1 text-2xl font-black text-emerald-800">0</p></div>
+                        <div class="rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm"><p class="text-[10px] font-black uppercase tracking-widest text-red-700">Rejected</p><p id="kyc-stat-rejected" class="mt-1 text-2xl font-black text-red-800">0</p></div>
+                        <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm"><p class="text-[10px] font-black uppercase tracking-widest text-blue-700">New</p><p id="kyc-stat-new" class="mt-1 text-2xl font-black text-blue-800">0</p></div>
+                        <div class="rounded-2xl border border-violet-200 bg-violet-50 p-4 shadow-sm"><p class="text-[10px] font-black uppercase tracking-widest text-violet-700">Resubmitted</p><p id="kyc-stat-resubmitted" class="mt-1 text-2xl font-black text-violet-800">0</p></div>
+                    </div>
                     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                        <div class="p-6 border-b border-blue-100 flex justify-between items-center bg-blue-50">
-                            <div>
-                                <h3 class="text-lg font-extrabold text-blue-900">Pending KYC Applications</h3>
-                                <p class="text-sm text-blue-700 font-medium mt-1">Review client, caregiver, and nurse documents before enabling their accounts.</p>
+                        <div class="p-6 border-b border-blue-100 bg-blue-50">
+                            <div class="flex justify-between items-center gap-4">
+                                <div><h3 class="text-lg font-extrabold text-blue-900">KYC Application Management</h3><p class="text-sm text-blue-700 font-medium mt-1">Newest submissions and resubmissions appear first automatically.</p></div>
+                                <button onclick="loadPendingCaregivers()" class="text-sm bg-white hover:bg-blue-100 px-4 py-2.5 rounded-lg text-blue-700 font-bold border border-blue-200 shadow-sm flex items-center transition"><i data-lucide="refresh-cw" class="w-4 h-4 mr-2"></i> Sync Applications</button>
                             </div>
-                            <button onclick="loadPendingCaregivers()" class="text-sm bg-white hover:bg-blue-100 px-4 py-2.5 rounded-lg text-blue-700 font-bold border border-blue-200 shadow-sm flex items-center transition"><i data-lucide="refresh-cw" class="w-4 h-4 mr-2"></i> Sync Applications</button>
+                            <div class="mt-5 grid grid-cols-1 xl:grid-cols-[1fr_auto_auto] gap-3">
+                                <label class="relative"><i data-lucide="search" class="absolute left-4 top-3.5 h-4 w-4 text-slate-400"></i><input id="kyc-search" oninput="renderKycApplications()" class="w-full rounded-xl border border-blue-200 bg-white py-3 pl-11 pr-4 text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500" placeholder="Search name, email, phone, NIC or user ID"></label>
+                                <select id="kyc-status-filter" onchange="renderKycApplications()" class="rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-black text-slate-700 outline-none focus:ring-2 focus:ring-blue-500"><option value="PENDING">Pending Applications</option><option value="ALL">All Applications</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option></select>
+                                <select id="kyc-role-filter" onchange="renderKycApplications()" class="rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-black text-slate-700 outline-none focus:ring-2 focus:ring-blue-500"><option value="ALL">All Roles</option><option value="CLIENT">Clients</option><option value="CAREGIVER">Caregivers</option><option value="NURSE">Nurses</option></select>
+                            </div>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse">
@@ -254,12 +266,13 @@
                                     <tr class="bg-white text-gray-400 text-xs uppercase tracking-widest border-b border-gray-100">
                                         <th class="p-5 font-bold">Applicant Name</th>
                                         <th class="p-5 font-bold">Account Role</th>
-                                        <th class="p-5 font-bold">Submitted Documents</th>
+                                        <th class="p-5 font-bold">Submission</th>
+                                        <th class="p-5 font-bold">Status & Documents</th>
                                         <th class="p-5 font-bold text-center">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody id="pending-table-body" class="divide-y divide-gray-50 bg-white text-sm">
-                                    <tr><td colspan="4" class="p-8 text-center text-gray-500 font-medium">Loading data...</td></tr>
+                                    <tr><td colspan="5" class="p-8 text-center text-gray-500 font-medium">Loading data...</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -1274,16 +1287,7 @@
 
                             <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
                                 <h3 class="text-sm font-black text-gray-400 uppercase tracking-widest mb-5 flex items-center"><i data-lucide="image" class="w-4 h-4 mr-2 text-primary"></i> Uploaded Documents</h3>
-                                <div class="grid grid-cols-2 gap-5">
-                                    <div class="border border-gray-200 rounded-xl p-2 text-center bg-gray-50 hover:shadow-md transition group"><p class="text-[10px] font-black text-gray-400 mb-2 uppercase tracking-wider">ID Front</p><img id="modal-id-front" src="" class="h-28 w-full object-cover rounded-lg cursor-pointer hidden group-hover:opacity-80 transition" onclick="openImagePopup(this.src)"><p id="modal-id-front-err" class="text-xs text-red-400 font-bold py-8">Not uploaded</p></div>
-                                    <div class="border border-gray-200 rounded-xl p-2 text-center bg-gray-50 hover:shadow-md transition group"><p class="text-[10px] font-black text-gray-400 mb-2 uppercase tracking-wider">ID Back</p><img id="modal-id-back" src="" class="h-28 w-full object-cover rounded-lg cursor-pointer hidden group-hover:opacity-80 transition" onclick="openImagePopup(this.src)"><p id="modal-id-back-err" class="text-xs text-red-400 font-bold py-8">Not uploaded</p></div>
-                                    <div class="border border-gray-200 rounded-xl p-2 text-center bg-gray-50 hover:shadow-md transition group"><p class="text-[10px] font-black text-gray-400 mb-2 uppercase tracking-wider">Selfie / Profile</p><img id="modal-selfie" src="" class="h-28 w-full object-cover rounded-lg cursor-pointer hidden group-hover:opacity-80 transition" onclick="openImagePopup(this.src)"><p id="modal-selfie-err" class="text-xs text-red-400 font-bold py-8">Not uploaded</p></div>
-                                    <div class="border border-gray-200 rounded-xl p-2 text-center bg-gray-50 cg-doc hover:shadow-md transition group"><p class="text-[10px] font-black text-gray-400 mb-2 uppercase tracking-wider">Police Report</p><img id="modal-police" src="" class="h-28 w-full object-cover rounded-lg cursor-pointer hidden group-hover:opacity-80 transition" onclick="openImagePopup(this.src)"><p id="modal-police-err" class="text-xs text-red-400 font-bold py-8">Not uploaded</p></div>
-                                    <div class="border border-gray-200 rounded-xl p-2 text-center bg-gray-50 cg-doc hover:shadow-md transition group"><p class="text-[10px] font-black text-gray-400 mb-2 uppercase tracking-wider">Certificate</p><img id="modal-cert" src="" class="h-28 w-full object-cover rounded-lg cursor-pointer hidden group-hover:opacity-80 transition" onclick="openImagePopup(this.src)"><p id="modal-cert-err" class="text-xs text-red-400 font-bold py-8">Not uploaded</p></div>
-                                    <div class="border border-gray-200 rounded-xl p-2 text-center bg-gray-50 cg-doc hover:shadow-md transition group"><p class="text-[10px] font-black text-gray-400 mb-2 uppercase tracking-wider">Bank Passbook</p><img id="modal-bankbook" src="" class="h-28 w-full object-cover rounded-lg cursor-pointer hidden group-hover:opacity-80 transition" onclick="openImagePopup(this.src)"><p id="modal-bankbook-err" class="text-xs text-red-400 font-bold py-8">Not uploaded</p></div>
-                                    <!-- CV DOC SLOT -->
-                                    <div class="border border-gray-200 rounded-xl p-2 text-center bg-gray-50 cg-doc hover:shadow-md transition group col-span-2 md:col-span-1"><p class="text-[10px] font-black text-gray-400 mb-2 uppercase tracking-wider">CV / Resume</p><img id="modal-cv" src="" class="h-28 w-full object-cover rounded-lg cursor-pointer hidden group-hover:opacity-80 transition" onclick="openImagePopup(this.src)"><p id="modal-cv-err" class="text-xs text-red-400 font-bold py-8">Not uploaded</p></div>
-                                </div>
+                                <div id="modal-documents-grid" class="grid grid-cols-2 gap-5"><p class="col-span-2 py-8 text-center text-xs font-bold text-slate-400">Loading documents…</p></div>
                             </div>
                         </div>
 
@@ -1351,16 +1355,28 @@
                 <iframe id="jitsi-iframe" class="w-full flex-1 border-0" allow="camera; microphone; display-capture; autoplay; fullscreen"></iframe>
             </div>
 
-            <!-- POPUP FOR IMAGES -->
-            <div id="image-viewer-modal" class="absolute inset-0 bg-slate-900/95 z-[60] hidden flex items-center justify-center p-4 backdrop-blur-md" onclick="closeImagePopup()">
-                <div class="relative max-w-6xl max-h-full p-4" onclick="event.stopPropagation()">
-                    <img id="viewer-img" src="" class="max-h-[85vh] max-w-[90vw] object-contain mx-auto rounded-xl shadow-2xl ring-1 ring-white/20 transition-transform duration-200">
-                    <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/90 p-1.5 shadow-xl">
-                        <button type="button" class="rounded-full bg-white/10 p-2 text-white hover:bg-primary transition" title="Rotate left" onclick="rotateViewerImage(-90)"><i data-lucide="rotate-ccw" class="w-5 h-5"></i></button>
-                        <button type="button" class="rounded-full bg-white/10 px-3 py-2 text-[10px] font-black uppercase tracking-wide text-white hover:bg-white/20 transition" onclick="resetViewerImageRotation()">Reset</button>
-                        <button type="button" class="rounded-full bg-white/10 p-2 text-white hover:bg-primary transition" title="Rotate right" onclick="rotateViewerImage(90)"><i data-lucide="rotate-cw" class="w-5 h-5"></i></button>
+            <!-- SECURE PROFESSIONAL DOCUMENT VIEWER -->
+            <div id="image-viewer-modal" class="absolute inset-0 bg-slate-950/95 z-[60] hidden flex flex-col backdrop-blur-md">
+                <div class="flex items-center justify-between gap-3 border-b border-white/10 bg-slate-950/95 px-4 py-3 text-white">
+                    <div class="min-w-0"><p id="viewer-title" class="truncate text-sm font-black">Document</p><p id="viewer-position" class="text-[10px] font-bold uppercase tracking-widest text-slate-400"></p></div>
+                    <div class="flex flex-wrap items-center justify-end gap-1.5">
+                        <button type="button" class="rounded-lg bg-white/10 p-2 hover:bg-white/20" title="Previous" onclick="showViewerDocument(-1)"><i data-lucide="chevron-left" class="h-4 w-4"></i></button>
+                        <button type="button" class="rounded-lg bg-white/10 p-2 hover:bg-white/20" title="Zoom out" onclick="zoomViewer(-0.2)"><i data-lucide="zoom-out" class="h-4 w-4"></i></button>
+                        <button type="button" class="rounded-lg bg-white/10 p-2 hover:bg-white/20" title="Zoom in" onclick="zoomViewer(0.2)"><i data-lucide="zoom-in" class="h-4 w-4"></i></button>
+                        <button type="button" class="rounded-lg bg-white/10 p-2 hover:bg-white/20" title="Rotate left" onclick="rotateViewerImage(-90)"><i data-lucide="rotate-ccw" class="h-4 w-4"></i></button>
+                        <button type="button" class="rounded-lg bg-white/10 p-2 hover:bg-white/20" title="Rotate right" onclick="rotateViewerImage(90)"><i data-lucide="rotate-cw" class="h-4 w-4"></i></button>
+                        <button type="button" class="rounded-lg bg-white/10 px-3 py-2 text-[10px] font-black uppercase" onclick="fitViewerImage()">Fit</button>
+                        <button type="button" class="rounded-lg bg-white/10 px-3 py-2 text-[10px] font-black uppercase" onclick="resetViewerImageRotation()">Reset</button>
+                        <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-black uppercase hover:bg-blue-500" onclick="downloadViewerDocument()"><i data-lucide="download" class="mr-1 inline h-4 w-4"></i>Download</button>
+                        <button type="button" class="rounded-lg bg-white/10 p-2 hover:bg-white/20" title="Next" onclick="showViewerDocument(1)"><i data-lucide="chevron-right" class="h-4 w-4"></i></button>
+                        <button type="button" class="rounded-lg bg-red-600 p-2 hover:bg-red-500" title="Close" onclick="closeImagePopup()"><i data-lucide="x" class="h-4 w-4"></i></button>
                     </div>
-                    <button class="absolute top-0 right-0 bg-white text-gray-900 rounded-full p-2 hover:bg-red-500 hover:text-white transition shadow-xl transform translate-x-1/2 -translate-y-1/2" onclick="closeImagePopup()"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+                <div id="viewer-stage" class="relative flex-1 overflow-hidden bg-slate-900 cursor-grab select-none">
+                    <div id="viewer-loading" class="absolute inset-0 z-10 flex items-center justify-center text-sm font-bold text-white"><span class="animate-pulse">Loading secure document…</span></div>
+                    <img id="viewer-img" src="" draggable="false" class="absolute left-1/2 top-1/2 hidden max-w-none origin-center object-contain shadow-2xl ring-1 ring-white/20">
+                    <iframe id="viewer-pdf" title="PDF document preview" class="absolute inset-4 hidden h-[calc(100%-2rem)] w-[calc(100%-2rem)] rounded-xl border-0 bg-white"></iframe>
+                    <div id="viewer-error" class="absolute inset-0 hidden items-center justify-center p-8 text-center"><div class="max-w-md rounded-2xl border border-red-400/30 bg-red-950/70 p-6 text-white"><i data-lucide="file-warning" class="mx-auto mb-3 h-10 w-10 text-red-300"></i><p id="viewer-error-message" class="text-sm font-bold"></p><button type="button" onclick="retryViewerDocument()" class="mt-4 rounded-xl bg-white px-5 py-2 text-xs font-black text-red-700">Retry</button></div></div>
                 </div>
             </div>
 
@@ -1560,6 +1576,11 @@
         }
 
         const desktopReleaseNotes = {
+            '1.0.18': [
+                'KYC applications now update in real time, show newest and resubmitted applications first, and include search, filters, and status totals.',
+                'Private Cloudflare R2 images and PDFs now open through an authenticated professional document viewer with zoom, pan, rotation, navigation, retry, and download controls.',
+                'KYC approvals and rejections now enforce verified main-administrator access and save review audit information.'
+            ],
             '1.0.17': [
                 'Create restricted supplier dashboard accounts from System Settings.',
                 'Choose exactly which caregivers, nurses, and dashboard sections each supplier may access.',
@@ -1654,7 +1675,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-        import { getFirestore, collection, query, where, getDoc, doc, updateDoc, setDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        import { getFirestore, collection, query, where, getDoc, getDocs, doc, updateDoc, setDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
         import { getDatabase, ref as databaseRef, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
         const firebaseConfig = {
@@ -1884,46 +1905,183 @@
             });
         }
 
+        const TRUSTED_DOCUMENT_WORKER_ORIGIN = 'https://golden-hand-upload-worker.whatthewithyking.workers.dev';
+        const documentAssetCache = new Map();
+        const modalDocumentObjectUrls = new Set();
+        window.viewerDocuments = [];
+        window.viewerDocumentIndex = 0;
         let viewerImageRotation = 0;
-        function applyViewerImageRotation() {
-            document.getElementById('viewer-img').style.transform = `rotate(${viewerImageRotation}deg)`;
-        }
-        window.rotateViewerImage = function(degrees) {
-            viewerImageRotation = (viewerImageRotation + degrees + 360) % 360;
-            applyViewerImageRotation();
-        }
-        window.resetViewerImageRotation = function() {
-            viewerImageRotation = 0;
-            applyViewerImageRotation();
-        }
-        window.openImagePopup = function(src) { 
-            if(src) { 
-                resetViewerImageRotation();
-                document.getElementById('viewer-img').src = src; 
-                document.getElementById('image-viewer-modal').classList.remove('hidden'); 
-                lucide.createIcons();
-            } 
-        }
-        window.closeImagePopup = function() { 
-            document.getElementById('image-viewer-modal').classList.add('hidden');
-            resetViewerImageRotation();
+        let viewerZoom = 1;
+        let viewerPanX = 0;
+        let viewerPanY = 0;
+        let viewerDragging = false;
+        let viewerDragStartX = 0;
+        let viewerDragStartY = 0;
+
+        function normalizedDocumentSource(value) {
+            if (typeof value !== 'string') return '';
+            const trimmed = value.trim().replace(/\\r?\\n/g, '').replace(/\r?\n/g, '');
+            const source = /^(data:|[A-Za-z0-9+/=]{100,}$)/.test(trimmed) ? trimmed.replace(/\s+/g, '') : trimmed;
+            if (!source) return '';
+            if (/^(data:|https:\/\/|blob:)/i.test(source)) return source;
+            if (source.length > 100 && /^[A-Za-z0-9+/=]+$/.test(source)) return `data:image/jpeg;base64,${source}`;
+            return source;
         }
 
-        window.viewSlip = async function(bookingId) {
-            const b = window.allBookingsMap[bookingId];
-            if(b && b.receiptImageBase64) {
-                let safeBase64 = b.receiptImageBase64;
-                if (!safeBase64.startsWith("data:image")) { safeBase64 = "data:image/jpeg;base64," + safeBase64; }
-                openImagePopup(safeBase64);
-            } else if (b && b.paymentSlipUrl) {
-                try {
-                    const token = await auth.currentUser?.getIdToken();
-                    const response = await fetch(b.paymentSlipUrl, { headers: { Authorization: `Bearer ${token}` } });
-                    if (!response.ok) throw new Error('Payment slip could not be downloaded.');
-                    openImagePopup(URL.createObjectURL(await response.blob()));
-                } catch (error) { showToast(error.message || 'Payment slip could not be opened.', 'error'); }
-            } else { showToast("Slip not found", "error"); }
+        function isTrustedPrivateDocument(source) {
+            try { return new URL(source).origin === TRUSTED_DOCUMENT_WORKER_ORIGIN; } catch (_) { return false; }
         }
+
+        function sourceMimeType(source, fallback = '') {
+            if (/^data:([^;,]+)/i.test(source)) return /^data:([^;,]+)/i.exec(source)[1];
+            if (fallback) return fallback;
+            const clean = source.split('?')[0].toLowerCase();
+            if (clean.endsWith('.pdf')) return 'application/pdf';
+            if (clean.endsWith('.png')) return 'image/png';
+            if (clean.endsWith('.webp')) return 'image/webp';
+            return 'image/jpeg';
+        }
+
+        function ipcBytes(value) {
+            if (value instanceof Uint8Array) return value;
+            if (Array.isArray(value)) return new Uint8Array(value);
+            if (value?.data && Array.isArray(value.data)) return new Uint8Array(value.data);
+            if (value && typeof value === 'object') return new Uint8Array(Object.values(value));
+            throw new Error('The secure document response was invalid.');
+        }
+
+        async function loadDocumentAsset(documentItem, forceRefresh = false) {
+            const source = normalizedDocumentSource(documentItem.source);
+            if (!source) throw new Error('Document not uploaded.');
+            if (!forceRefresh && documentAssetCache.has(source)) return documentAssetCache.get(source);
+            if (!isTrustedPrivateDocument(source)) {
+                const asset = { source, url: source, mimeType: sourceMimeType(source, documentItem.mimeType), filename: documentItem.filename || documentItem.label || 'document', private: false };
+                documentAssetCache.set(source, asset);
+                return asset;
+            }
+            if (!window.goldenHandAdmin?.fetchSecureDocument) throw new Error('Secure previews are available in the installed desktop app.');
+            let token = await auth.currentUser?.getIdToken(forceRefresh);
+            if (!token) throw new Error('Administrator authentication is required.');
+            let response;
+            try {
+                response = await window.goldenHandAdmin.fetchSecureDocument({ url: source, idToken: token });
+            } catch (error) {
+                if (!forceRefresh && /expired|401|unauthorized|session/i.test(error.message || '')) return loadDocumentAsset(documentItem, true);
+                throw error;
+            }
+            const blob = new Blob([ipcBytes(response.bytes)], { type: response.mimeType || 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            modalDocumentObjectUrls.add(url);
+            const asset = { source, url, mimeType: response.mimeType || sourceMimeType(source), filename: response.filename || documentItem.filename || documentItem.label || 'document', private: true };
+            documentAssetCache.set(source, asset);
+            return asset;
+        }
+
+        function releaseDocumentObjectUrls() {
+            modalDocumentObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+            modalDocumentObjectUrls.clear();
+            documentAssetCache.clear();
+        }
+
+        function applyViewerTransform() {
+            const image = document.getElementById('viewer-img');
+            image.style.transform = `translate(-50%, -50%) translate(${viewerPanX}px, ${viewerPanY}px) scale(${viewerZoom}) rotate(${viewerImageRotation}deg)`;
+        }
+
+        function resetViewerTransform() {
+            viewerImageRotation = 0; viewerZoom = 1; viewerPanX = 0; viewerPanY = 0;
+            applyViewerTransform();
+        }
+
+        window.rotateViewerImage = function(degrees) { viewerImageRotation = (viewerImageRotation + degrees + 360) % 360; applyViewerTransform(); };
+        window.zoomViewer = function(amount) { viewerZoom = Math.max(0.2, Math.min(6, viewerZoom + amount)); applyViewerTransform(); };
+        window.resetViewerImageRotation = resetViewerTransform;
+        window.fitViewerImage = function() {
+            const image = document.getElementById('viewer-img');
+            const stage = document.getElementById('viewer-stage');
+            if (!image.naturalWidth || !stage.clientWidth) return resetViewerTransform();
+            viewerImageRotation = 0; viewerPanX = 0; viewerPanY = 0;
+            viewerZoom = Math.min(1, (stage.clientWidth - 48) / image.naturalWidth, (stage.clientHeight - 48) / image.naturalHeight);
+            applyViewerTransform();
+        };
+
+        window.openDocumentViewer = function(documents, index = 0) {
+            const valid = (Array.isArray(documents) ? documents : [documents]).filter((item) => normalizedDocumentSource(item?.source));
+            if (!valid.length) return showToast('Document not uploaded.', 'error');
+            window.viewerDocuments = valid;
+            window.viewerDocumentIndex = Math.max(0, Math.min(index, valid.length - 1));
+            document.getElementById('image-viewer-modal').classList.remove('hidden');
+            showViewerDocument(0);
+            lucide.createIcons();
+        };
+
+        window.openImagePopup = function(src) { openDocumentViewer([{ label: 'Document', source: src }], 0); };
+
+        window.showViewerDocument = async function(offset = 0, forceRefresh = false) {
+            const documents = window.viewerDocuments;
+            if (!documents.length) return;
+            window.viewerDocumentIndex = (window.viewerDocumentIndex + offset + documents.length) % documents.length;
+            const item = documents[window.viewerDocumentIndex];
+            const image = document.getElementById('viewer-img');
+            const pdf = document.getElementById('viewer-pdf');
+            const loading = document.getElementById('viewer-loading');
+            const error = document.getElementById('viewer-error');
+            document.getElementById('viewer-title').textContent = item.label || 'Document';
+            document.getElementById('viewer-position').textContent = `${window.viewerDocumentIndex + 1} of ${documents.length}`;
+            loading.classList.remove('hidden'); error.classList.add('hidden'); error.classList.remove('flex'); image.classList.add('hidden'); pdf.classList.add('hidden');
+            resetViewerTransform();
+            try {
+                const asset = await loadDocumentAsset(item, forceRefresh);
+                item.asset = asset;
+                if (asset.mimeType === 'application/pdf' || /\.pdf(?:$|\?)/i.test(asset.source)) {
+                    pdf.src = asset.url; pdf.classList.remove('hidden');
+                } else {
+                    image.onload = () => { loading.classList.add('hidden'); image.classList.remove('hidden'); fitViewerImage(); };
+                    image.onerror = () => showViewerError('The image could not be decoded.');
+                    image.src = asset.url;
+                }
+                if (!image.classList.contains('hidden')) loading.classList.add('hidden');
+                if (!pdf.classList.contains('hidden')) loading.classList.add('hidden');
+            } catch (viewerError) { showViewerError(viewerError.message || 'Could not load this document.'); }
+        };
+
+        function showViewerError(message) {
+            document.getElementById('viewer-loading').classList.add('hidden');
+            const error = document.getElementById('viewer-error');
+            error.classList.remove('hidden'); error.classList.add('flex');
+            document.getElementById('viewer-error-message').textContent = message;
+            lucide.createIcons();
+        }
+
+        window.retryViewerDocument = function() { showViewerDocument(0, true); };
+        window.downloadViewerDocument = async function() {
+            const item = window.viewerDocuments[window.viewerDocumentIndex];
+            if (!item) return;
+            try {
+                const asset = item.asset || await loadDocumentAsset(item);
+                const link = document.createElement('a'); link.href = asset.url; link.download = asset.filename || item.label || 'document'; link.rel = 'noopener'; link.click();
+            } catch (error) { showToast(error.message || 'Document download failed.', 'error'); }
+        };
+        window.closeImagePopup = function() {
+            document.getElementById('image-viewer-modal').classList.add('hidden');
+            document.getElementById('viewer-pdf').removeAttribute('src');
+            document.getElementById('viewer-img').removeAttribute('src');
+            resetViewerTransform();
+        };
+
+        const viewerStage = document.getElementById('viewer-stage');
+        viewerStage.addEventListener('wheel', (event) => { if (!document.getElementById('viewer-img').classList.contains('hidden')) { event.preventDefault(); zoomViewer(event.deltaY < 0 ? 0.15 : -0.15); } }, { passive: false });
+        viewerStage.addEventListener('pointerdown', (event) => { if (document.getElementById('viewer-img').classList.contains('hidden')) return; viewerDragging = true; viewerDragStartX = event.clientX - viewerPanX; viewerDragStartY = event.clientY - viewerPanY; viewerStage.setPointerCapture(event.pointerId); viewerStage.classList.replace('cursor-grab', 'cursor-grabbing'); });
+        viewerStage.addEventListener('pointermove', (event) => { if (!viewerDragging) return; viewerPanX = event.clientX - viewerDragStartX; viewerPanY = event.clientY - viewerDragStartY; applyViewerTransform(); });
+        viewerStage.addEventListener('pointerup', () => { viewerDragging = false; viewerStage.classList.replace('cursor-grabbing', 'cursor-grab'); });
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !document.getElementById('image-viewer-modal').classList.contains('hidden')) closeImagePopup(); });
+
+        window.viewSlip = function(bookingId) {
+            const booking = window.allBookingsMap[bookingId];
+            const source = booking?.receiptImageBase64 || booking?.paymentSlipUrl || booking?.receiptImageUrl;
+            if (!source) return showToast('Slip not found', 'error');
+            openDocumentViewer([{ label: 'Payment Slip', source }]);
+        };
 
         window.showToast = function(msg, type = 'success') {
             const toast = document.getElementById('toast');
@@ -2829,7 +2987,7 @@ window.webPackages = {
                 }
                 bookingsTableBody.innerHTML = rows;
                 lucide.createIcons();
-                window.loadFinanceData(); 
+                window.loadCompleteFinanceData?.();
             });
         }
 
@@ -3126,33 +3284,170 @@ window.webPackages = {
             }
         };
 
-        window.loadPendingCaregivers = async function() {
-            pendingTableBody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-gray-400 italic">Fetching applications...</td></tr>`;
-            onSnapshot(query(collection(db, "users"), where("kycStatus", "==", "PENDING")), (snapshot) => {
-                let rows = '';
-                let count = 0;
-                snapshot.forEach((doc) => {
-                    const user = doc.data();
-                    if (!['CAREGIVER', 'NURSE', 'CLIENT'].includes(user.role)) return;
+        window.allKycApplications = [];
+        window.kycApplicationsUnsubscribe = null;
 
-                    count++;
-                    window.allUsersDataMap[doc.id] = user;
-                    const hasDocs = (user.nicFrontUrl || user.idFrontUrl) ? '<span class="text-green-600 bg-green-50 px-2 py-1 rounded border border-green-100 flex items-center w-max"><i data-lucide="check" class="w-3.5 h-3.5 mr-1.5"></i> Docs Uploaded</span>' : '<span class="text-red-500 bg-red-50 px-2 py-1 rounded border border-red-100 flex items-center w-max"><i data-lucide="x" class="w-3.5 h-3.5 mr-1.5"></i> Missing Docs</span>';
-                    let roleBadge = user.role === 'CLIENT'
-                        ? `<span class="bg-slate-100 text-slate-700 text-xs px-2 py-1 rounded font-black">CLIENT</span>`
-                        : user.role === 'CAREGIVER'
-                            ? `<span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded font-black">${user.role}</span>`
-                            : `<span class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded font-black">${user.role}</span>`;
-                    rows += `<tr class="hover:bg-gray-50 transition border-b border-gray-100"><td class="p-5 font-black text-gray-900">${user.name}</td><td class="p-5">${roleBadge}</td><td class="p-5 text-xs font-semibold">${hasDocs}</td><td class="p-5 text-center"><button onclick="openReviewModal('${doc.id}')" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-black transition shadow-md shadow-blue-200 inline-flex items-center uppercase tracking-wide"><i data-lucide="scan-line" class="w-4 h-4 mr-2"></i> Review KYC</button></td></tr>`;
-                });
-                
-                if (count === 0) { 
-                    pendingTableBody.innerHTML = `<tr><td colspan="4" class="p-12 text-center text-gray-500 font-medium"><i data-lucide="check-circle" class="w-12 h-12 text-green-200 mx-auto mb-3"></i>No pending KYC applications.</td></tr>`; 
-                } else {
-                    pendingTableBody.innerHTML = rows; 
-                }
-                lucide.createIcons();
+        function timestampMillis(value) {
+            if (value == null || value === '') return 0;
+            if (typeof value?.toMillis === 'function') return value.toMillis();
+            if (typeof value?.seconds === 'number') return value.seconds * 1000;
+            if (typeof value === 'number') return value < 100000000000 ? value * 1000 : value;
+            const parsed = new Date(value).getTime();
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+
+        window.kycSubmissionMillis = function(user) {
+            return Math.max(timestampMillis(user.kycSubmittedAt), timestampMillis(user.kycResubmittedAt), timestampMillis(user.kycUpdatedAt), timestampMillis(user.updatedAt), timestampMillis(user.createdAt), timestampMillis(user.registrationDate));
+        };
+
+        function formatSriLankaDate(value) {
+            const milliseconds = typeof value === 'number' ? value : timestampMillis(value);
+            if (!milliseconds) return 'Date not available';
+            return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(milliseconds));
+        }
+
+        function isResubmittedKyc(user) {
+            return Boolean(user.kycResubmittedAt || Number(user.kycSubmissionCount || 0) > 1 || (user.kycStatus === 'PENDING' && user.rejectionReason));
+        }
+
+        function isNewKyc(user) {
+            const submitted = kycSubmissionMillis(user);
+            return user.kycStatus === 'PENDING' && !user.kycReviewedAt && submitted > 0 && Date.now() - submitted <= 72 * 60 * 60 * 1000;
+        }
+
+        function kycDocumentCount(user) {
+            const scalarFields = ['nicFrontUrl', 'idFrontUrl', 'nicBackUrl', 'idBackUrl', 'selfieUrl', 'profileImageUrl', 'digitalSignatureUrl', 'policeClearanceUrl', 'medicalFitnessUrl', 'certificateUrl', 'bankBookUrl', 'cvUrl', 'resumeUrl', 'signedAgreementUrl'];
+            const listFields = ['certificatesUrls', 'certificateUrls', 'supportingDocuments', 'supportingDocumentUrls', 'additionalDocuments'];
+            return scalarFields.filter((field) => normalizedDocumentSource(user[field])).length + listFields.reduce((total, field) => total + (Array.isArray(user[field]) ? user[field].filter(normalizedDocumentSource).length : 0), 0);
+        }
+
+        function updateKycStatistics(applications) {
+            const set = (id, value) => { const element = document.getElementById(id); if (element) element.textContent = value; };
+            set('kyc-stat-total', applications.length);
+            set('kyc-stat-pending', applications.filter((item) => item.kycStatus === 'PENDING').length);
+            set('kyc-stat-approved', applications.filter((item) => item.kycStatus === 'APPROVED' || item.isVerified === true).length);
+            set('kyc-stat-rejected', applications.filter((item) => item.kycStatus === 'REJECTED').length);
+            set('kyc-stat-new', applications.filter(isNewKyc).length);
+            set('kyc-stat-resubmitted', applications.filter(isResubmittedKyc).length);
+        }
+
+        window.renderKycApplications = function() {
+            const status = document.getElementById('kyc-status-filter')?.value || 'PENDING';
+            const role = document.getElementById('kyc-role-filter')?.value || 'ALL';
+            const search = (document.getElementById('kyc-search')?.value || '').trim().toLowerCase();
+            const applications = window.allKycApplications.filter((user) => {
+                if (status !== 'ALL' && user.kycStatus !== status && !(status === 'APPROVED' && user.isVerified === true)) return false;
+                if (role !== 'ALL' && user.role !== role) return false;
+                if (!search) return true;
+                return [user.name, user.email, user.phone, user.mobile, user.nicNumber, user.id].some((value) => String(value || '').toLowerCase().includes(search));
             });
+            if (!applications.length) {
+                pendingTableBody.innerHTML = `<tr><td colspan="5" class="p-12 text-center text-gray-500 font-medium"><i data-lucide="shield-check" class="w-12 h-12 text-blue-200 mx-auto mb-3"></i>No matching KYC applications.</td></tr>`;
+                lucide.createIcons(); return;
+            }
+            pendingTableBody.innerHTML = applications.map((user) => {
+                const roleClass = user.role === 'CLIENT' ? 'bg-slate-100 text-slate-700' : user.role === 'CAREGIVER' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-100 text-blue-700';
+                const statusClass = user.kycStatus === 'APPROVED' || user.isVerified ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : user.kycStatus === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-100' : 'bg-amber-50 text-amber-800 border-amber-100';
+                const statusLabel = user.kycStatus === 'APPROVED' || user.isVerified ? 'APPROVED' : user.kycStatus || 'PENDING';
+                const badges = `${isNewKyc(user) ? '<span class="rounded-full bg-blue-600 px-2 py-1 text-[9px] font-black text-white">NEW</span>' : ''}${isResubmittedKyc(user) ? '<span class="rounded-full bg-violet-600 px-2 py-1 text-[9px] font-black text-white">RESUBMITTED</span>' : ''}`;
+                const docs = kycDocumentCount(user);
+                return `<tr class="hover:bg-blue-50/40 transition border-b border-gray-100"><td class="p-5"><p class="font-black text-gray-900">${escapeOps(user.name || 'Unnamed applicant')}</p><p class="mt-1 text-[11px] font-medium text-slate-500">${escapeOps(user.email || user.phone || user.id)}</p></td><td class="p-5"><span class="${roleClass} text-xs px-2 py-1 rounded font-black">${user.role}</span></td><td class="p-5"><p class="text-xs font-black text-slate-700">${formatSriLankaDate(kycSubmissionMillis(user))}</p><div class="mt-2 flex flex-wrap gap-1">${badges}</div></td><td class="p-5"><span class="inline-flex rounded border px-2 py-1 text-[10px] font-black ${statusClass}">${statusLabel}</span><p class="mt-2 text-[11px] font-bold ${docs ? 'text-emerald-600' : 'text-red-500'}">${docs} document${docs === 1 ? '' : 's'}</p></td><td class="p-5 text-center"><button onclick="openReviewModal('${user.id}')" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-black transition shadow-md shadow-blue-200 inline-flex items-center uppercase tracking-wide"><i data-lucide="scan-line" class="w-4 h-4 mr-2"></i> Review</button></td></tr>`;
+            }).join('');
+            lucide.createIcons();
+        };
+
+        window.loadPendingCaregivers = function() {
+            pendingTableBody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400 italic">Fetching applications...</td></tr>`;
+            if (window.kycApplicationsUnsubscribe) window.kycApplicationsUnsubscribe();
+            window.kycApplicationsUnsubscribe = onSnapshot(collection(db, 'users'), (snapshot) => {
+                const applications = [];
+                snapshot.forEach((snapshotDocument) => {
+                    const user = { ...snapshotDocument.data(), id: snapshotDocument.id };
+                    user.role = String(user.role || 'CLIENT').toUpperCase();
+                    user.kycStatus = String(user.kycStatus || (user.isVerified ? 'APPROVED' : 'PENDING')).toUpperCase();
+                    if (!['CAREGIVER', 'NURSE', 'CLIENT'].includes(user.role)) return;
+                    if (!user.kycStatus && !user.kycSubmitted && !kycDocumentCount(user)) return;
+                    window.allUsersDataMap[user.id] = user;
+                    applications.push(user);
+                });
+                applications.sort((first, second) => kycSubmissionMillis(second) - kycSubmissionMillis(first));
+                window.allKycApplications = applications;
+                updateKycStatistics(applications);
+                renderKycApplications();
+            }, (error) => {
+                console.error('KYC listener failed', error);
+                pendingTableBody.innerHTML = `<tr><td colspan="5" class="p-10 text-center text-red-600 font-bold">KYC applications could not be loaded. Check administrator permissions and retry.</td></tr>`;
+            });
+        };
+
+        function kycDocumentItems(user) {
+            const items = [];
+            const seen = new Set();
+            const add = (label, source, filename = '') => {
+                source = normalizedDocumentSource(source);
+                if (!source || seen.has(source)) return;
+                seen.add(source); items.push({ label, source, filename });
+            };
+            add('NIC / ID Front', user.nicFrontUrl || user.idFrontUrl);
+            add('NIC / ID Back', user.nicBackUrl || user.idBackUrl);
+            add('Selfie', user.selfieUrl);
+            add('Profile Photograph', user.profileImageUrl || user.photoUrl);
+            add('Digital Signature', user.digitalSignatureUrl || user.signatureUrl);
+            add('Police Clearance', user.policeClearanceUrl || user.policeReportUrl);
+            add('Medical Fitness Certificate', user.medicalFitnessUrl || user.medicalCertificateUrl);
+            add('Qualification Certificate', user.certificateUrl);
+            add('Bank Book / Passbook', user.bankBookUrl);
+            add('CV / Resume', user.cvUrl || user.resumeUrl);
+            add('Signed Agreement', user.signedAgreementUrl || user.serviceAgreementUrl);
+            const arrays = [
+                ['Qualification Certificate', user.certificatesUrls || user.certificateUrls],
+                ['Supporting Document', user.supportingDocuments || user.supportingDocumentUrls],
+                ['Additional Document', user.additionalDocuments],
+            ];
+            arrays.forEach(([label, values]) => (Array.isArray(values) ? values : []).forEach((value, index) => add(`${label} ${index + 1}`, typeof value === 'string' ? value : value?.url, value?.name)));
+            return items;
+        }
+
+        async function renderKycDocumentGrid(user) {
+            releaseDocumentObjectUrls();
+            const container = document.getElementById('modal-documents-grid');
+            const items = kycDocumentItems(user);
+            window.currentKycDocumentItems = items;
+            container.replaceChildren();
+            if (!items.length) {
+                const empty = document.createElement('p'); empty.className = 'col-span-2 rounded-xl border border-dashed border-red-200 bg-red-50 py-10 text-center text-xs font-black text-red-500'; empty.textContent = 'No documents uploaded'; container.appendChild(empty); return;
+            }
+            items.forEach((item, index) => {
+                const card = document.createElement('button'); card.type = 'button'; card.className = 'group min-h-40 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 text-center transition hover:border-blue-300 hover:shadow-md';
+                const label = document.createElement('p'); label.className = 'mb-2 truncate text-[10px] font-black uppercase tracking-wider text-slate-500'; label.textContent = item.label; card.appendChild(label);
+                const preview = document.createElement('div'); preview.className = 'flex h-28 w-full items-center justify-center overflow-hidden rounded-lg bg-white text-slate-400'; preview.innerHTML = '<span class="animate-pulse text-[11px] font-bold">Loading securely…</span>'; card.appendChild(preview);
+                card.disabled = true;
+                loadDocumentAsset(item).then((asset) => {
+                    item.asset = asset; preview.replaceChildren();
+                    if (asset.mimeType === 'application/pdf' || /\.pdf(?:$|\?)/i.test(asset.source)) {
+                        preview.innerHTML = '<div class="text-center text-red-600"><i data-lucide="file-text" class="mx-auto h-10 w-10"></i><p class="mt-2 text-[10px] font-black">PDF DOCUMENT</p></div>';
+                    } else {
+                        const image = document.createElement('img'); image.src = asset.url; image.alt = item.label; image.loading = 'lazy'; image.className = 'h-full w-full object-contain'; preview.appendChild(image);
+                    }
+                    card.disabled = false; card.addEventListener('click', () => openDocumentViewer(items, index)); lucide.createIcons();
+                }).catch((error) => {
+                    preview.replaceChildren(); const text = document.createElement('p'); text.className = 'px-2 text-[11px] font-bold text-red-500'; text.textContent = error.message || 'Could not load'; preview.appendChild(text);
+                    card.disabled = false; card.addEventListener('click', () => openDocumentViewer(items, index));
+                });
+                container.appendChild(card);
+            });
+        }
+
+        async function renderReviewProfilePhoto(user) {
+            const image = document.getElementById('modal-dp-img');
+            const placeholder = document.getElementById('modal-dp-placeholder');
+            const source = user.profileImageUrl || user.photoUrl || user.selfieUrl;
+            placeholder.innerText = (user.name || '?').charAt(0).toUpperCase(); image.classList.add('hidden'); placeholder.classList.remove('hidden');
+            if (!normalizedDocumentSource(source)) return;
+            try {
+                const asset = await loadDocumentAsset({ label: 'Profile Photograph', source });
+                if (asset.mimeType.startsWith('image/')) { image.src = asset.url; image.classList.remove('hidden'); placeholder.classList.add('hidden'); }
+            } catch (error) { console.warn('Profile photograph could not be loaded', error.message || error); }
         }
 
         window.openReviewModal = function(userId) {
@@ -3160,7 +3455,7 @@ window.webPackages = {
             if(!user) return;
             window.currentReviewUserId = userId;
 
-            document.getElementById('modal-footer-info').innerText = "ID: " + userId;
+            document.getElementById('modal-footer-info').innerText = `ID: ${userId} · Submitted: ${formatSriLankaDate(kycSubmissionMillis(user))}${user.rejectionReason ? ` · Previous rejection: ${user.rejectionReason}` : ''}`;
             document.getElementById('modal-name').innerText = user.name || 'N/A';
             document.getElementById('modal-email').innerText = user.email || 'N/A';
             document.getElementById('modal-phone').innerText = user.phone || user.mobile || 'Not Provided';
@@ -3171,9 +3466,8 @@ window.webPackages = {
                 accountDateEl.textContent='Account created: '+formatAccountCreated(user, userId);
             }
             
-            const dpImg = document.getElementById('modal-dp-img'); const dpPh = document.getElementById('modal-dp-placeholder');
-            if(user.profileImageUrl) { dpImg.src = user.profileImageUrl; dpImg.classList.remove('hidden'); dpPh.classList.add('hidden'); }
-            else { dpPh.innerText = (user.name || '?').charAt(0).toUpperCase(); dpImg.classList.add('hidden'); dpPh.classList.remove('hidden'); }
+            renderKycDocumentGrid(user);
+            renderReviewProfilePhoto(user);
 
             const lat = user.locationLat || 0; const lng = user.locationLng || 0;
             if(lat !== 0 || lng !== 0) { document.getElementById('modal-location').innerHTML = `<button onclick="focusUserOnMap(${lat}, ${lng}, '${userId}')" class="text-blue-700 hover:bg-blue-100 font-bold text-xs uppercase tracking-wider inline-flex items-center bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 transition"><i data-lucide="map-pin" class="w-3.5 h-3.5 mr-1.5"></i> Locate on Map</button>`; } 
@@ -3187,38 +3481,14 @@ window.webPackages = {
             const caregiverSec = document.getElementById('modal-caregiver-section');
             const clientSec = document.getElementById('modal-client-section');
             const actionsDiv = document.getElementById('modal-action-buttons');
-            const cgDocs = document.querySelectorAll('.cg-doc');
             const payoutSec = document.getElementById('modal-payout-section');
             const payoutBal = document.getElementById('modal-payout-balance');
             const settleBtn = document.getElementById('modal-settle-btn');
             const interviewSec = document.getElementById('modal-interview-section');
             document.getElementById('payout-slip-file').value = ""; 
             
-            const setImage = (imgId, errId, url) => {
-                const img = document.getElementById(imgId); const err = document.getElementById(errId);
-                // Recent mobile builds store KYC files in Cloudflare R2 and
-                // return HTTPS URLs. The old check only accepted base64 data
-                // images, so correctly uploaded documents looked missing.
-                const canPreview = typeof url === 'string' &&
-                    (url.startsWith('data:image/') || /^https:\/\//i.test(url));
-                if (!canPreview) {
-                    img.removeAttribute('src');
-                    img.classList.add('hidden');
-                    err.classList.remove('hidden');
-                    return;
-                }
-                img.onerror = () => {
-                    img.classList.add('hidden');
-                    err.innerText = 'Could not load document';
-                    err.classList.remove('hidden');
-                };
-                img.src = url;
-                img.classList.remove('hidden');
-                err.classList.add('hidden');
-            };
-
             if (user.role === 'CAREGIVER' || user.role === 'NURSE') {
-                caregiverSec.classList.remove('hidden'); clientSec.classList.add('hidden'); cgDocs.forEach(el => el.classList.remove('hidden'));
+                caregiverSec.classList.remove('hidden'); clientSec.classList.add('hidden');
                 interviewSec.classList.remove('hidden');
                 payoutSec.classList.remove('hidden');
                 const bal = user.walletBalance || 0; payoutBal.innerText = `Rs. ${bal.toFixed(2)}`; settleBtn.onclick = () => window.settleCaregiverBalance(userId, bal);
@@ -3233,11 +3503,8 @@ window.webPackages = {
                 saveDailyRateButton.onclick = () => window.saveCaregiverDailyRate(userId, saveDailyRateButton);
                 document.getElementById('modal-vaccination').innerText = user.vaccinationStatus || 'Not specified'; document.getElementById('modal-illnesses').innerText = user.chronicIllnesses || 'None reported'; document.getElementById('modal-bank-name').innerText = user.bankName || '-'; document.getElementById('modal-bank-acc').innerText = user.bankAccountNumber || '-'; document.getElementById('modal-bank-branch').innerText = user.bankBranch || '-'; document.getElementById('modal-skills').innerText = user.specialSkills || user.qualifications || 'No special skills listed.';
                 
-                setImage('modal-id-front', 'modal-id-front-err', user.nicFrontUrl || user.idFrontUrl); setImage('modal-id-back', 'modal-id-back-err', user.nicBackUrl || user.idBackUrl); setImage('modal-selfie', 'modal-selfie-err', user.selfieUrl); setImage('modal-police', 'modal-police-err', user.policeClearanceUrl); setImage('modal-bankbook', 'modal-bankbook-err', user.bankBookUrl); setImage('modal-cert', 'modal-cert-err', user.certificateUrl);
-                setImage('modal-cv', 'modal-cv-err', user.cvUrl || user.resumeUrl);
-
             } else {
-                caregiverSec.classList.add('hidden'); clientSec.classList.remove('hidden'); payoutSec.classList.add('hidden'); cgDocs.forEach(el => el.classList.add('hidden'));
+                caregiverSec.classList.add('hidden'); clientSec.classList.remove('hidden'); payoutSec.classList.add('hidden');
                 interviewSec.classList.add('hidden');
 
                 document.getElementById('modal-client-nic').innerText = user.nicNumber || '-'; document.getElementById('modal-client-address').innerText = user.address || '-'; document.getElementById('modal-client-svc-address').innerText = user.serviceAddress || '-'; document.getElementById('modal-client-billing-name').innerText = user.billingName || '-'; document.getElementById('modal-client-billing-address').innerText = user.billingAddress || '-';
@@ -3249,7 +3516,6 @@ window.webPackages = {
                 document.getElementById('modal-patient-condition').innerText = user.patientCondition || user.patientIllness || 'None provided';
                 window.loadClientPatientProfiles(userId);
 
-                setImage('modal-id-front', 'modal-id-front-err', user.nicFrontUrl || user.idFrontUrl); setImage('modal-id-back', 'modal-id-back-err', user.nicBackUrl || user.idBackUrl); setImage('modal-selfie', 'modal-selfie-err', user.selfieUrl);
             }
 
             if (actionsDiv) {
@@ -3290,20 +3556,21 @@ window.webPackages = {
                     const conditions = Array.isArray(patient.medicalConditions) ? patient.medicalConditions.join(', ') : patient.medicalConditions;
                     const medical = document.createElement('p'); medical.className = 'mt-1 text-xs text-slate-600'; medical.textContent = conditions || 'No medical conditions listed'; card.appendChild(medical);
                     const documents = document.createElement('p'); documents.className = 'mt-2 text-xs text-slate-600'; documents.textContent = `Record-book photos: ${(patient.recordBookPhotoUrls || []).length} · ID: ${patient.patientIdPhotoUrl ? 'available' : 'not uploaded'} · Signed agreement: ${patient.signedAgreementUrl ? 'available' : 'not uploaded'}`; card.appendChild(documents);
-                    const isSafeFileUrl = (url) => typeof url === 'string' && /^https?:\/\//i.test(url);
                     const gallery = document.createElement('div'); gallery.className = 'mt-3 flex flex-wrap gap-2';
                     const addImage = (url, label) => {
-                        if (!isSafeFileUrl(url)) return;
+                        if (!normalizedDocumentSource(url)) return;
+                        const item = { label, source: url };
                         const button = document.createElement('button'); button.type = 'button'; button.className = 'relative h-16 w-16 overflow-hidden rounded-lg border border-slate-200 bg-slate-50'; button.title = `Open ${label}`;
-                        const image = document.createElement('img'); image.src = url; image.alt = label; image.className = 'h-full w-full object-cover'; image.loading = 'lazy';
-                        button.addEventListener('click', () => window.open(url, '_blank', 'noopener'));
-                        button.appendChild(image); gallery.appendChild(button);
+                        const state = document.createElement('span'); state.className = 'text-[9px] font-bold text-slate-400'; state.textContent = 'Loading…'; button.appendChild(state);
+                        loadDocumentAsset(item).then((asset) => { state.remove(); const image = document.createElement('img'); image.src = asset.url; image.alt = label; image.className = 'h-full w-full object-contain'; image.loading = 'lazy'; button.appendChild(image); }).catch(() => { state.textContent = 'Retry'; state.className = 'text-[9px] font-bold text-red-500'; });
+                        button.addEventListener('click', () => openDocumentViewer([item])); gallery.appendChild(button);
                     };
                     addImage(patient.patientPhotoUrl, 'patient photo');
                     addImage(patient.patientIdPhotoUrl, 'patient ID');
                     (Array.isArray(patient.recordBookPhotoUrls) ? patient.recordBookPhotoUrls : []).forEach((url, index) => addImage(url, `record book photo ${index + 1}`));
-                    if (isSafeFileUrl(patient.signedAgreementUrl)) {
-                        const agreement = document.createElement('button'); agreement.type = 'button'; agreement.className = 'h-16 rounded-lg border border-indigo-200 bg-indigo-50 px-3 text-xs font-black text-indigo-700'; agreement.textContent = 'Open signed PDF'; agreement.addEventListener('click', () => window.open(patient.signedAgreementUrl, '_blank', 'noopener')); gallery.appendChild(agreement);
+                    if (normalizedDocumentSource(patient.signedAgreementUrl)) {
+                        const agreementItem = { label: 'Signed Agreement', source: patient.signedAgreementUrl };
+                        const agreement = document.createElement('button'); agreement.type = 'button'; agreement.className = 'h-16 rounded-lg border border-indigo-200 bg-indigo-50 px-3 text-xs font-black text-indigo-700'; agreement.textContent = 'Open signed PDF'; agreement.addEventListener('click', () => openDocumentViewer([agreementItem])); gallery.appendChild(agreement);
                     }
                     if (gallery.childElementCount) card.appendChild(gallery);
                     container.appendChild(card);
@@ -3317,6 +3584,8 @@ window.webPackages = {
         window.closeModal = function() {
             window.currentReviewUserId = null;
             document.getElementById('review-modal').classList.add('hidden');
+            closeImagePopup();
+            releaseDocumentObjectUrls();
         }
 
         window.saveCaregiverDailyRate = async function(userId, button) {
@@ -3410,6 +3679,9 @@ window.webPackages = {
         }
 
         window.handleApprove = async function(userId) {
+            if (window.currentAdminAccess?.role !== 'SUPER_ADMIN' || !auth.currentUser?.emailVerified || auth.currentUser.email?.toLowerCase() !== SUPER_ADMIN_EMAIL) {
+                return showToast('Only the verified main administrator can approve KYC applications.', 'error');
+            }
             // Never approve a blank or incomplete KYC record. Earlier client
             // builds could create a PENDING record without files, and an
             // approval would incorrectly unlock the account.
@@ -3432,11 +3704,14 @@ window.webPackages = {
                 return;
             }
             appConfirm("Are you sure you want to <strong>APPROVE</strong> this user's KYC documents?", async () => {
-                try { await updateDoc(doc(db, "users", userId), { kycStatus: "APPROVED", isVerified: true, registrationFeeRequired: false, registrationFeePaid: true }); showToast("KYC approved. The account is active.", "success"); closeModal(); } 
+                try { await updateDoc(doc(db, "users", userId), { kycStatus: "APPROVED", isVerified: true, rejectionReason: null, kycReviewedAt: Date.now(), kycReviewedBy: auth.currentUser.uid, registrationFeeRequired: false, registrationFeePaid: true }); showToast("KYC approved. The account is active.", "success"); closeModal(); }
                 catch (error) { showToast("Failed.", "error"); }
             }, { title: 'Approve KYC', icon: 'check-circle', iconColor: 'primary' });
         }
         window.handleReject = async function(userId) {
+            if (window.currentAdminAccess?.role !== 'SUPER_ADMIN' || !auth.currentUser?.emailVerified || auth.currentUser.email?.toLowerCase() !== SUPER_ADMIN_EMAIL) {
+                return showToast('Only the verified main administrator can reject KYC applications.', 'error');
+            }
             showAppModal({
                 title: 'Reject KYC Application',
                 icon: 'x-circle',
@@ -3446,9 +3721,10 @@ window.webPackages = {
                 buttons: [
                     { text: 'Cancel', style: 'gray', onClick: closeAppModal },
                     { text: 'Reject', style: 'danger', onClick: async () => {
-                        const reason = getModalVal('modal-reject-reason') || 'Documents not clear.';
+                        const reason = getModalVal('modal-reject-reason');
+                        if (!reason) return showToast('Enter a rejection reason before continuing.', 'error');
                         closeAppModal();
-                        try { await updateDoc(doc(db, "users", userId), { isVerified: false, kycStatus: "REJECTED", rejectionReason: reason }); showToast("Rejected.", "error"); closeModal(); } 
+                        try { await updateDoc(doc(db, "users", userId), { isVerified: false, kycStatus: "REJECTED", rejectionReason: reason, kycReviewedAt: Date.now(), kycReviewedBy: auth.currentUser.uid }); showToast("Rejected.", "error"); closeModal(); }
                         catch (error) { showToast("Failed.", "error"); }
                     }}
                 ]
@@ -3473,11 +3749,11 @@ window.webPackages = {
         window.viewProofs = function(bookingId) {
             const booking = window.allBookingsMap[bookingId]; if(!booking) return; document.getElementById('comp-notes').innerText = booking.complaintNotes;
             const proofsDiv = document.getElementById('comp-proofs'); proofsDiv.innerHTML = '';
-            if (booking.taskProofs && booking.taskProofs.length > 0) { booking.taskProofs.forEach(proof => { proofsDiv.innerHTML += `<div class="border border-gray-200 rounded-xl p-3 bg-white flex flex-col items-center shadow-sm hover:shadow-md transition"><p class="text-[11px] font-black text-gray-500 mb-2 truncate w-full text-center uppercase tracking-wider">${proof.taskName}</p><img src="${proof.photoUrl}" class="h-40 w-full object-cover rounded-lg cursor-pointer hover:opacity-80 transition" onclick="openImagePopup(this.src)"></div>`; }); } 
+            if (booking.taskProofs && booking.taskProofs.length > 0) { booking.taskProofs.forEach(proof => { const item = { label: proof.taskName || 'Care Proof', source: proof.photoUrl }; const card = document.createElement('button'); card.type = 'button'; card.className = 'border border-gray-200 rounded-xl p-3 bg-white flex flex-col items-center shadow-sm hover:shadow-md transition'; const label = document.createElement('p'); label.className = 'text-[11px] font-black text-gray-500 mb-2 truncate w-full text-center uppercase tracking-wider'; label.textContent = item.label; const preview = document.createElement('div'); preview.className = 'flex h-40 w-full items-center justify-center rounded-lg bg-slate-50 text-xs font-bold text-slate-400'; preview.textContent = 'Loading securely…'; card.append(label, preview); card.addEventListener('click', () => openDocumentViewer([item])); loadDocumentAsset(item).then((asset) => { preview.replaceChildren(); const image = document.createElement('img'); image.src = asset.url; image.alt = item.label; image.className = 'h-full w-full object-contain rounded-lg'; preview.appendChild(image); }).catch((error) => { preview.textContent = error.message || 'Could not load'; preview.classList.add('text-red-500'); }); proofsDiv.appendChild(card); }); }
             else { proofsDiv.innerHTML = '<div class="col-span-3 p-8 text-center bg-gray-50 rounded-xl border border-dashed border-gray-300"><p class="text-gray-400 font-medium text-sm">No photographic evidence.</p></div>'; }
             document.getElementById('complaint-modal').classList.remove('hidden');
         }
-        window.closeComplaintModal = function() { document.getElementById('complaint-modal').classList.add('hidden'); }
+        window.closeComplaintModal = function() { document.getElementById('complaint-modal').classList.add('hidden'); closeImagePopup(); releaseDocumentObjectUrls(); }
 
         /* --- MAP & GEOFENCE LOGIC --- */
         function initAdminMap() {

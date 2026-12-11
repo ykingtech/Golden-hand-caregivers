@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('goldenHandAdmin', Object.freeze({
   getCredentialStatus: () => ipcRenderer.invoke('admin:get-credential-status'),
   configureCredentials: () => ipcRenderer.invoke('admin:configure-credentials'),
+  fetchSecureDocument: (request) => ipcRenderer.invoke('admin:fetch-secure-document', request),
   getUserCreationTimes: (request) => ipcRenderer.invoke('admin:get-user-creation-times', request),
   listDashboardUsers: (request) => ipcRenderer.invoke('admin:list-dashboard-users', request),
   saveDashboardUser: (request) => ipcRenderer.invoke('admin:save-dashboard-user', request),

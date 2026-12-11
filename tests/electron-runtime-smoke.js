@@ -34,6 +34,12 @@ app.whenReady().then(async () => {
         percent: 37,
         message: 'Runtime updater test'
       });
+      document.getElementById('kyc-status-filter').value = 'PENDING';
+      window.allKycApplications = [
+        { id: 'older-user', name: 'Older Applicant', role: 'CLIENT', kycStatus: 'PENDING', kycSubmittedAt: Date.now() - 86400000, nicFrontUrl: 'data:image/png;base64,AAAA' },
+        { id: 'newer-user', name: 'Newest Applicant', role: 'CAREGIVER', kycStatus: 'PENDING', kycSubmittedAt: Date.now(), nicFrontUrl: 'data:image/png;base64,AAAA' }
+      ].sort((first, second) => kycSubmissionMillis(second) - kycSubmissionMillis(first));
+      renderKycApplications();
       return {
         title: document.title,
         updaterPanel: Boolean(document.getElementById('desktop-update-status')),
@@ -59,6 +65,12 @@ app.whenReady().then(async () => {
         supplierAccessPanel: Boolean(document.getElementById('dashboard-access-management')),
         supplierUserSaver: typeof saveDashboardUserAccount,
         supplierCaregiverPicker: typeof renderSupplierCaregiverPicker,
+        secureDocumentBridge: typeof window.goldenHandAdmin?.fetchSecureDocument,
+        kycDashboard: Boolean(document.getElementById('kyc-stat-pending') && document.getElementById('kyc-search')),
+        kycRenderer: typeof renderKycApplications,
+        professionalViewer: typeof openDocumentViewer,
+        viewerRetry: typeof retryViewerDocument,
+        newestKycFirst: document.querySelector('#pending-table-body tr')?.textContent.includes('Newest Applicant') || false,
       };
     })()`);
 
@@ -85,6 +97,12 @@ app.whenReady().then(async () => {
       supplierAccessPanel: true,
       supplierUserSaver: 'function',
       supplierCaregiverPicker: 'function',
+      secureDocumentBridge: 'function',
+      kycDashboard: true,
+      kycRenderer: 'function',
+      professionalViewer: 'function',
+      viewerRetry: 'function',
+      newestKycFirst: true,
     };
     for (const [key, value] of Object.entries(expected)) {
       if (result[key] !== value) throw new Error(`${key}: expected ${value}, received ${result[key]}`);
