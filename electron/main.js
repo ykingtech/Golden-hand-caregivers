@@ -280,6 +280,17 @@ function createWindow() {
   mainWindow.once('ready-to-show', () => mainWindow.show());
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) shell.openExternal(url);
+    if (url.startsWith('mailto:')) {
+      try {
+        const link = new URL(url);
+        const address = decodeURIComponent(link.pathname);
+        if (!link.search && !link.hash && /^[^\s@,;:?&#]+@[^\s@,;:?&#]+\.[^\s@,;:?&#]+$/.test(address)) {
+          shell.openExternal(url).catch(error => console.error('Unable to open the email application', error));
+        }
+      } catch (error) {
+        console.error('Invalid email link', error);
+      }
+    }
     return { action: 'deny' };
   });
   mainWindow.webContents.on('will-navigate', (event, url) => {

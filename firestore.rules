@@ -186,6 +186,22 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin() || (signedIn() && !isDashboardUser() && request.auth.uid == uid);
     }
 
+    function appAnnouncementRole() {
+      let role = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'CLIENT');
+      return role is string && role.upper() in ['CAREGIVER', 'NURSE']
+        ? role.upper() : 'CLIENT';
+    }
+
+    match /app_announcements/{audience}/messages/{messageId} {
+      allow read: if isAdmin() || (signedIn() && !isDashboardUser() && (
+        audience == 'all'
+        || audience == 'user_' + request.auth.uid
+        || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && audience == 'role_' + appAnnouncementRole())
+      ));
+      allow write: if isAdmin();
+    }
+
     // Transitional compatibility rule: the current Android/Flutter clients
     // still perform booking, chat, wallet and care-log writes directly. This
     // closes anonymous public access immediately without breaking those live
@@ -198,6 +214,7 @@ service cloud.firestore {
         && collection != 'public_profiles'
         && collection != 'public_jobs'
         && collection != 'live_locations'
+        && collection != 'app_announcements'
         && collection != 'admin_users'
         && collection != 'admin_audit_logs';
     }
