@@ -88,6 +88,7 @@
                 <ul class="space-y-2 px-4 font-medium text-sm">
                     <li><button onclick="switchTab('overview')" id="tab-overview" class="w-full flex items-center p-3.5 rounded-xl bg-primary text-white transition"><i data-lucide="layout-dashboard" class="w-5 h-5 mr-3"></i>Dashboard</button></li>
                     <li><button onclick="switchTab('users')" id="tab-users" class="w-full flex items-center p-3.5 rounded-xl text-gray-300 hover:bg-gray-800 hover:text-white transition"><i data-lucide="users" class="w-5 h-5 mr-3"></i>All Users</button></li>
+                    <li><button onclick="switchTab('communications')" id="tab-communications" class="w-full flex items-center p-3.5 rounded-xl text-gray-300 hover:bg-gray-800 hover:text-white transition"><i data-lucide="megaphone" class="w-5 h-5 mr-3"></i>Communications</button></li>
                     <li><button onclick="switchTab('verification')" id="tab-verification" class="w-full flex items-center p-3.5 rounded-xl text-gray-300 hover:bg-gray-800 hover:text-white transition relative"><i data-lucide="shield-check" class="w-5 h-5 mr-3"></i>KYC Approvals <span id="badge-pending" class="absolute right-3 bg-yellow-500 text-black text-[10px] font-bold px-2 py-0.5 rounded-full hidden">0</span></button></li>
                     <li><button onclick="switchTab('bookings')" id="tab-bookings" class="w-full flex items-center p-3.5 rounded-xl text-gray-300 hover:bg-gray-800 hover:text-white transition"><i data-lucide="calendar" class="w-5 h-5 mr-3"></i>Manage Bookings</button></li>
                     
@@ -192,6 +193,69 @@
                      </div>
                 </div>
 
+                <section id="section-communications" class="hidden space-y-4">
+                    <div class="flex flex-wrap gap-2" aria-label="Communication type">
+                        <button id="comm-kyc-tab" type="button" aria-pressed="true" class="rounded-xl border px-4 py-2 font-bold">KYC reminders</button>
+                        <button id="comm-ann-tab" type="button" aria-pressed="false" class="rounded-xl border px-4 py-2 font-bold">Announcements</button>
+                    </div>
+                    <label class="flex flex-wrap items-center gap-3 font-semibold">
+                        Send to
+                        <select id="comm-role" class="rounded-lg border bg-white p-2">
+                            <option value="all">All roles</option><option value="CLIENT">Clients</option>
+                            <option value="CAREGIVER">Caregivers</option><option value="NURSE">Nurses</option>
+                        </select>
+                    </label>
+                    <div class="grid items-start gap-4 lg:grid-cols-2">
+                        <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                            <div id="comm-kyc">
+                                <h2 class="text-lg font-black text-slate-900">Missing details</h2>
+                                <p class="mb-3 text-sm text-slate-600">Approved accounts with incomplete KYC fields</p>
+                                <div id="comm-fields" class="grid gap-2"></div>
+                            </div>
+                            <div id="comm-ann" class="hidden space-y-3">
+                                <h2 class="text-lg font-black text-slate-900">New announcement</h2>
+                                <label class="block text-sm font-semibold">Priority
+                                    <select id="comm-priority" class="mt-1 block w-full rounded-lg border bg-white p-2"><option value="NORMAL">Normal</option><option value="CRITICAL">Critical</option></select>
+                                </label>
+                                <label class="block text-sm font-semibold">Title
+                                    <input id="comm-title" maxlength="100" class="mt-1 block w-full rounded-lg border p-2">
+                                </label>
+                                <label class="block text-sm font-semibold">Message
+                                    <textarea id="comm-message" rows="4" maxlength="1000" class="mt-1 block w-full rounded-lg border p-2"></textarea>
+                                </label>
+                                <label class="flex items-center gap-2 text-sm font-semibold"><input id="comm-push" type="checkbox"> Also send a push notification</label>
+                            </div>
+                        </div>
+                        <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h2 class="text-lg font-black text-slate-900">Delivery preview</h2>
+                                <span id="comm-count" class="font-bold text-emerald-700" aria-live="polite"></span>
+                            </div>
+                            <div class="my-3 rounded-xl bg-slate-100 p-4">
+                                <div class="mb-2 text-xs font-black text-slate-600">Golden Hand</div>
+                                <div class="rounded-xl border border-slate-200 bg-white p-3">
+                                    <span id="comm-badge" class="text-xs font-bold"></span>
+                                    <h3 id="comm-preview-title" class="mt-1 break-words font-black"></h3>
+                                    <p id="comm-preview-message" class="whitespace-pre-wrap break-words text-sm text-slate-600"></p>
+                                    <span id="comm-preview-action" class="mt-2 inline-block rounded-lg bg-emerald-50 px-2 py-1 text-sm font-bold text-emerald-800"></span>
+                                </div>
+                            </div>
+                            <p id="comm-delivery" class="mb-2 text-sm text-slate-600"></p>
+                            <button id="comm-review" type="button" class="rounded-lg bg-dark px-4 py-2 font-bold text-white disabled:opacity-50">Review send</button>
+                            <button id="comm-refresh" type="button" class="rounded-lg px-3 py-2 text-sm font-bold text-slate-700">Refresh recipients</button>
+                            <p id="comm-status" role="status" class="mt-2 text-sm font-semibold text-slate-700"></p>
+                        </div>
+                    </div>
+                    <dialog id="comm-confirm" class="w-full max-w-md rounded-2xl p-5 backdrop:bg-black/50">
+                        <h2 class="text-lg font-black">Review send</h2>
+                        <p id="comm-confirm-details" class="my-3 text-sm text-slate-700"></p>
+                        <div class="flex justify-end gap-2">
+                            <button id="comm-back" type="button" class="rounded-lg border px-3 py-2 font-semibold">Back</button>
+                            <button id="comm-send" type="button" class="rounded-lg bg-dark px-4 py-2 font-bold text-white disabled:opacity-50">Send</button>
+                        </div>
+                    </dialog>
+                </section>
+
                 <!-- 2. ALL USERS -->
                 <div id="section-users" class="hidden">
                     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -219,7 +283,6 @@
                                     </div>
                                 </div>
                                 <div class="flex flex-wrap gap-2 mt-4 sm:mt-0">
-                                    <button id="announce-users-button" type="button" onclick="openAppMessage()" class="hidden rounded-xl bg-dark px-4 py-2.5 text-sm font-bold text-white">Send app popup</button>
                                     <button id="users-sync-button" onclick="loadAllUsers()" class="text-sm bg-white hover:bg-gray-100 border border-gray-200 px-4 py-2.5 rounded-xl text-gray-700 font-bold flex items-center shadow-sm transition"><i data-lucide="refresh-cw" class="w-4 h-4 mr-2"></i> Sync Data</button>
                                 </div>
                             </div>
@@ -1232,7 +1295,7 @@
                                 </div>
                                 <div class="mt-3 flex flex-wrap gap-2">
                                     <a id="profile-whatsapp" target="_blank" rel="noopener noreferrer" class="hidden rounded-lg bg-green-50 px-3 py-2 text-sm font-bold text-green-800">WhatsApp</a>
-                                    <a id="profile-email" target="_blank" rel="noopener noreferrer" class="hidden rounded-lg bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800">Email</a>
+                                    <button id="profile-email" type="button" class="hidden rounded-lg bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800">Email</button>
                                     <button id="profile-app-popup" type="button" class="hidden rounded-lg bg-slate-100 px-3 py-2 text-sm font-bold text-slate-800">Send app popup</button>
                                 </div>
                             </div>
@@ -1244,6 +1307,10 @@
                             </div>
                         </div>
 
+                        <section id="modal-nvq-section" class="hidden mb-5 rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
+                            <h3 class="mb-2 font-black text-slate-900">NVQ qualifications</h3>
+                            <dl id="modal-nvq" class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5"></dl>
+                        </section>
                         <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
                             <div id="modal-caregiver-section" class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hidden"><p id="modal-account-created" class="mb-4 text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3">Account created: Not available</p>
                                 <h3 class="text-sm font-black text-gray-400 uppercase tracking-widest mb-5 flex items-center"><i data-lucide="briefcase" class="w-4 h-4 mr-2 text-primary"></i> Professional Profile</h3>
@@ -1272,8 +1339,6 @@
                                     <div class="flex justify-between items-center py-1 border-b border-dashed border-gray-100"><span class="text-gray-500">Vaccination:</span><span class="font-bold text-gray-900" id="modal-vaccination">-</span></div>
                                     <div class="flex flex-col mt-4"><span class="text-gray-500 mb-2 text-xs font-bold uppercase">Chronic Illnesses:</span><span class="font-bold text-red-700 bg-red-50 p-3 rounded-xl border border-red-100" id="modal-illnesses">-</span></div>
                                     <div class="flex flex-col mt-4"><span class="text-gray-500 mb-2 text-xs font-bold uppercase">Special Skills:</span><span class="font-bold text-indigo-800 bg-indigo-50 p-3 rounded-xl border border-indigo-100" id="modal-skills">-</span></div>
-                                    <h4 class="mt-4 font-black text-slate-900">NVQ</h4>
-                                    <dl id="modal-nvq" class="mt-2 space-y-1"></dl>
                                     <div class="pt-4 mt-4 flex justify-between items-center"><span class="text-gray-500">Bank Name:</span><span class="font-black text-gray-900" id="modal-bank-name">-</span></div>
                                     <div class="flex justify-between items-center"><span class="text-gray-500">Account No:</span><span class="font-black text-gray-900 font-mono tracking-widest" id="modal-bank-acc">-</span></div>
                                     <div class="flex justify-between items-center"><span class="text-gray-500">Branch:</span><span class="font-bold text-gray-900" id="modal-bank-branch">-</span></div>
@@ -1539,6 +1604,7 @@
         const titles = { 
             'overview': { title: 'Dashboard Overview', sub: 'Welcome to Golden Hand Caregivers control panel.' }, 
             'users': { title: 'User Database', sub: 'Manage all registered clients and caregivers.' }, 
+            'communications': { title: 'Communications', sub: 'Send KYC reminders and announcements.' },
             'verification': { title: 'KYC Approvals', sub: 'Review and verify pending account applications.' }, 
             'bookings': { title: 'Manage Bookings', sub: 'Track, view, and cancel active or pending job requests.' }, 
             'finance': { title: 'Financial Summary', sub: 'Monthly revenue, expenses and net profit calculations.' },
@@ -1691,7 +1757,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-        import { getFirestore, collection, query, where, getDoc, getDocs, doc, updateDoc, setDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        import { getFirestore, collection, query, where, getDoc, getDocs, getDocsFromServer, doc, updateDoc, setDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
         import { getDatabase, ref as databaseRef, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
         const firebaseConfig = {
@@ -1749,6 +1815,8 @@
         window.currentAdminAccess = null;
         window.dashboardAccessUsers = [];
         let supplierUnsubscribers = [];
+        let usersUnsubscribe = null;
+        let usersLoadTimer = null;
 
         onAuthStateChanged(auth, async (user) => {
             if (user) {
@@ -1805,6 +1873,7 @@
                 setTimeout(() => window.showPendingDesktopReleaseNotes?.(), 350);
             } else {
                 clearSupplierSubscriptions();
+                stopUserDatabaseListener();
                 window.currentAdminAccess = null;
                 loginScreen.classList.remove('hidden');
                 dashboardScreen.classList.add('hidden');
@@ -1827,7 +1896,7 @@
 
         function applyDashboardAccess() {
             const access = window.currentAdminAccess;
-            const allTabs = ['overview', 'users', 'verification', 'bookings', 'finance', 'investments', 'webleads', 'manualjobs', 'webcontent', 'callcenter', 'seylanbank', 'special', 'leaves', 'geofence', 'reports', 'map', 'promotions', 'settings'];
+            const allTabs = ['overview', 'users', 'communications', 'verification', 'bookings', 'finance', 'investments', 'webleads', 'manualjobs', 'webcontent', 'callcenter', 'seylanbank', 'special', 'leaves', 'geofence', 'reports', 'map', 'promotions', 'settings'];
             allTabs.forEach(tab => {
                 const button = document.getElementById(`tab-${tab}`);
                 if (button?.parentElement) button.parentElement.classList.toggle('hidden', !hasDashboardTabAccess(tab));
@@ -1836,7 +1905,6 @@
             document.getElementById('user-database-title').textContent = supplierMode ? 'My Supplied Caregivers & Nurses' : 'User Database';
             document.getElementById('btn-filter-client').classList.toggle('hidden', supplierMode);
             document.getElementById('users-sync-button').classList.toggle('hidden', supplierMode);
-            document.getElementById('announce-users-button').classList.toggle('hidden', window.currentAdminAccess?.role !== 'SUPER_ADMIN');
             document.getElementById('user-email-heading').textContent = supplierMode ? 'Current status' : 'Email';
             document.getElementById('user-status-heading').textContent = supplierMode ? 'Location' : 'KYC Status';
             document.getElementById('user-action-heading').textContent = supplierMode ? 'Map' : 'Action';
@@ -3137,6 +3205,13 @@ window.webPackages = {
             window.renderUsersTable();
         }
 
+        function isNurseProfile(user) {
+            if (user.role === 'NURSE') return true;
+            if (user.role !== 'CAREGIVER') return false;
+            const categories = Array.isArray(user.categories) ? user.categories : [user.categories];
+            return categories.some(category => typeof category === 'string' && category.trim().toUpperCase() === 'NURSE');
+        }
+
         window.renderUsersTable = function() {
             const tbody = document.getElementById('all-users-table-body'); let rows = ''; let count = 0;
             if (window.currentAdminAccess?.role === 'SUPPLIER_ADMIN') {
@@ -3150,7 +3225,7 @@ window.webPackages = {
                 Object.values(window.allUsersDataMap).forEach(user => {
                     if (!['CAREGIVER', 'NURSE'].includes(user.role)) return;
                     count++;
-                    const isNurse = user.role === 'NURSE' || (Array.isArray(user.categories) && user.categories.some(category => String(category).toUpperCase() === 'NURSE'));
+                    const isNurse = isNurseProfile(user);
                     const roleBadge = isNurse
                         ? '<span class="bg-blue-100 text-blue-700 text-xs px-2.5 py-1 rounded-md font-black">NURSE</span>'
                         : '<span class="bg-emerald-100 text-emerald-700 text-xs px-2.5 py-1 rounded-md font-black">CAREGIVER</span>';
@@ -3172,7 +3247,8 @@ window.webPackages = {
             }
             Object.values(window.allUsersDataMap).forEach((user) => {
                 let isMatch = false;
-                const isNurse = user.role === 'NURSE' || (user.role === 'CAREGIVER' && user.categories && (user.categories.includes('Nurse') || user.categories.includes('NURSE')));
+                const isNurse = isNurseProfile(user);
+                const gender = typeof user.gender === 'string' ? user.gender.trim() : '';
                 
                 if (window.currentUserFilter === 'STAFF') isMatch = user.role === 'CAREGIVER' || user.role === 'NURSE';
                 else if (window.currentUserFilter === 'CLIENT') isMatch = user.role === 'CLIENT';
@@ -3181,7 +3257,7 @@ window.webPackages = {
 
                 // Gender Filtering
                 if (isMatch && window.currentUserFilter !== 'CLIENT' && window.currentGenderFilter !== 'ALL') {
-                    const uGender = (user.gender || '').toUpperCase();
+                    const uGender = gender.toUpperCase();
                     if (uGender !== window.currentGenderFilter) {
                         isMatch = false;
                     }
@@ -3194,9 +3270,9 @@ window.webPackages = {
                     
                     // Display Gender if available (for Staff)
                     let nameDisplay = user.name ? escapeOps(user.name) : '<span class="text-gray-400 italic text-xs">Unnamed</span>';
-                    if(user.role !== 'CLIENT' && user.gender) {
-                        let gColor = user.gender.toUpperCase() === 'MALE' ? 'text-blue-500' : 'text-pink-500';
-                        nameDisplay += ` <span class="text-[10px] uppercase font-bold bg-gray-100 px-1.5 py-0.5 rounded ml-2 ${gColor}">${escapeOps(user.gender)}</span>`;
+                    if(user.role !== 'CLIENT' && gender) {
+                        let gColor = gender.toUpperCase() === 'MALE' ? 'text-blue-500' : 'text-pink-500';
+                        nameDisplay += ` <span class="text-[10px] uppercase font-bold bg-gray-100 px-1.5 py-0.5 rounded ml-2 ${gColor}">${escapeOps(gender)}</span>`;
                     }
 
                     if(user.role==='CAREGIVER'||user.role==='NURSE') nameDisplay += `<div class="text-[11px] text-slate-400 mt-1 font-medium">Joined: ${formatAccountCreated(user, user.id)}</div>`;
@@ -3249,16 +3325,40 @@ window.webPackages = {
             }
         };
 
-        window.loadAllUsers = async function() {
+        function stopUserDatabaseListener() {
+            clearTimeout(usersLoadTimer);
+            usersUnsubscribe?.();
+            usersUnsubscribe = null;
+        }
+
+        function showUserDatabaseStatus(message) {
+            const columns = window.manualStaffSelectionMode ? 8 : 7;
+            document.getElementById('all-users-table-body').innerHTML =
+                `<tr><td colspan="${columns}" class="p-8 text-center text-gray-500 font-medium" role="status">${escapeOps(message)}</td></tr>`;
+        }
+
+        window.loadAllUsers = function() {
             if (window.currentAdminAccess?.role === 'SUPPLIER_ADMIN') {
                 window.renderUsersTable();
                 return;
             }
-            onSnapshot(collection(db, "users"), (snapshot) => {
+            stopUserDatabaseListener();
+            showUserDatabaseStatus('Loading data…');
+            usersLoadTimer = setTimeout(() => {
+                showUserDatabaseStatus('User data is taking longer than expected. Check your connection or click Sync Data to retry.');
+            }, 12000);
+            usersUnsubscribe = onSnapshot(collection(db, "users"), { includeMetadataChanges: true }, (snapshot) => {
+                if (snapshot.empty && snapshot.metadata.fromCache) return;
+                clearTimeout(usersLoadTimer);
                 window.allUsersDataMap = {};
-                if (snapshot.empty) return;
                 snapshot.forEach((doc) => { const user = doc.data(); user.id = doc.id; window.allUsersDataMap[doc.id] = user; });
-                window.renderUsersTable();
+                try {
+                    window.renderUsersTable();
+                } catch (error) {
+                    console.error('Could not render User Database:', error);
+                    showUserDatabaseStatus('User data loaded, but the list could not be displayed. Click Sync Data to retry.');
+                    return;
+                }
                 renderOperations(Object.values(window.allBookingsMap));
                 window.loadAuthCreationTimesForProfiles();
                 
@@ -3266,6 +3366,12 @@ window.webPackages = {
                 Object.values(window.allUsersDataMap).forEach(u => { if ((u.role === 'CAREGIVER' || u.role === 'NURSE') && isApprovedStaff(u)) { count++; html += `<label class="flex items-center space-x-2 bg-white p-2 rounded border border-gray-100 cursor-pointer hover:border-orange-300 transition"><input type="checkbox" value="${u.id}" class="cg-checkbox rounded text-orange-500 focus:ring-orange-500"><span class="text-xs font-bold text-gray-700">${u.name} <span class="text-[9px] text-gray-400 font-normal">(${u.rating || 0}⭐)</span></span></label>`; } });
                 container.innerHTML = count > 0 ? html : '<p class="text-xs text-gray-400">No active caregivers found.</p>';
                 window.renderSupplierCaregiverPicker();
+            }, (error) => {
+                stopUserDatabaseListener();
+                console.error('Could not load User Database:', error);
+                showUserDatabaseStatus(error.code === 'permission-denied'
+                    ? 'This signed-in account could not read the User Database. Sign in again with an authorized admin account.'
+                    : 'Could not load the User Database. Check your connection and click Sync Data to retry.');
             });
         }
 
@@ -3333,7 +3439,7 @@ window.webPackages = {
         }
 
         function kycDocumentCount(user) {
-            const scalarFields = ['nicFrontUrl', 'idFrontUrl', 'nicBackUrl', 'idBackUrl', 'selfieUrl', 'profileImageUrl', 'digitalSignatureUrl', 'policeClearanceUrl', 'medicalFitnessUrl', 'certificateUrl', 'bankBookUrl', 'cvUrl', 'resumeUrl', 'signedAgreementUrl'];
+            const scalarFields = ['nicFrontUrl', 'idFrontUrl', 'nicBackUrl', 'idBackUrl', 'selfieUrl', 'profileImageUrl', 'digitalSignatureUrl', 'policeClearanceUrl', 'medicalFitnessUrl', 'certificateUrl', 'nvqCertificateUrl', 'bankBookUrl', 'cvUrl', 'resumeUrl', 'signedAgreementUrl'];
             const listFields = ['certificatesUrls', 'certificateUrls', 'supportingDocuments', 'supportingDocumentUrls', 'additionalDocuments'];
             return scalarFields.filter((field) => normalizedDocumentSource(user[field])).length + listFields.reduce((total, field) => total + (Array.isArray(user[field]) ? user[field].filter(normalizedDocumentSource).length : 0), 0);
         }
@@ -3412,6 +3518,192 @@ window.webPackages = {
             nvqCertificateNumber: 'Certificate number',
         };
 
+        const kycReminderFields = {
+            phone: 'Phone number', nvqLevel: 'NVQ level', nvqCourse: 'NVQ course',
+            nvqInstitute: 'NVQ institute', nvqCertificateNumber: 'NVQ certificate number',
+            nvqCertificateUrl: 'NVQ certificate photo',
+        };
+        const comm = id => document.getElementById('comm-' + id);
+        let communicationUsers = null;
+        let communicationMode = 'kyc';
+        let communicationLoading = false;
+        let communicationSending = false;
+        let communicationDraft = null;
+
+        function communicationRole(user) {
+            const role = String(user.role ?? '').trim().toUpperCase();
+            return ['CAREGIVER', 'NURSE'].includes(role) ? role : 'CLIENT';
+        }
+
+        function missingReminderFields(user) {
+            if (!['APPROVED', 'VERIFIED'].includes(String(user.kycStatus ?? '').trim().toUpperCase())) return [];
+            const missing = [];
+            if (![user.phone, user.mobile].some(value => String(value ?? '').trim())) missing.push('phone');
+            if (communicationRole(user) !== 'CLIENT') {
+                for (const field of [...Object.keys(nvqLabels), 'nvqCertificateUrl']) {
+                    if (!String(user[field] ?? '').trim()) missing.push(field);
+                }
+            }
+            return missing;
+        }
+
+        function communicationSelection() {
+            const role = comm('role').value;
+            const eligible = (communicationUsers ?? []).filter(user => !user.deleted && (role === 'all' || communicationRole(user) === role));
+            const fields = [...comm('fields').querySelectorAll('input:checked')].map(input => input.value);
+            const recipients = communicationMode === 'kyc'
+                ? eligible.filter(user => user.missing.some(field => fields.includes(field)))
+                : eligible;
+            return { role, eligible, recipients };
+        }
+
+        function renderCommunications() {
+            const kyc = communicationMode === 'kyc';
+            const critical = !kyc && comm('priority').value === 'CRITICAL';
+            const { eligible, recipients } = communicationSelection();
+            comm('kyc').classList.toggle('hidden', !kyc);
+            comm('ann').classList.toggle('hidden', kyc);
+            for (const [button, active] of [[comm('kyc-tab'), kyc], [comm('ann-tab'), !kyc]]) {
+                button.setAttribute('aria-pressed', String(active));
+                button.classList.toggle('bg-emerald-100', active);
+                button.classList.toggle('text-emerald-900', active);
+            }
+            for (const count of comm('fields').querySelectorAll('[data-kyc-count]')) {
+                count.textContent = communicationUsers ? eligible.filter(user => user.missing.includes(count.dataset.kycCount)).length : '—';
+            }
+            comm('count').textContent = communicationUsers ? `${recipients.length} recipients` : '— recipients';
+            comm('badge').textContent = kyc ? 'KYC reminder' : critical ? 'Critical announcement' : 'Announcement';
+            comm('badge').className = critical ? 'text-xs font-bold text-red-700' : 'text-xs font-bold text-emerald-700';
+            comm('preview-title').textContent = kyc ? 'Complete your profile' : comm('title').value.trim() || 'Announcement title';
+            comm('preview-message').textContent = kyc ? 'A few details are missing. Open your profile to complete them.' : comm('message').value.trim() || 'Your message';
+            comm('preview-action').textContent = kyc ? 'Add details' : 'Close';
+            comm('delivery').textContent = kyc ? 'In-app popup · One reminder per matching account'
+                : comm('push').checked ? 'In-app popup + push notification' : 'In-app popup';
+            comm('review').disabled = communicationLoading || communicationSending || !recipients.length ||
+                (!kyc && (!comm('title').value.trim() || !comm('message').value.trim()));
+        }
+
+        async function refreshCommunications() {
+            if (window.currentAdminAccess?.role !== 'SUPER_ADMIN' || !auth.currentUser || communicationLoading || communicationSending) return;
+            const uid = auth.currentUser.uid;
+            communicationLoading = true;
+            communicationUsers = null;
+            comm('status').textContent = 'Loading recipients…';
+            renderCommunications();
+            try {
+                const snapshot = await getDocsFromServer(collection(db, 'users'));
+                if (auth.currentUser?.uid !== uid) return;
+                communicationUsers = snapshot.docs.map(item => {
+                    const user = item.data();
+                    return { id: item.id, role: user.role, deleted: user.isDeleted === true || user.accountDeletionPending === true, missing: missingReminderFields(user) };
+                });
+                comm('status').textContent = '';
+            } catch (error) {
+                console.error('Could not load announcement recipients', error);
+                comm('status').textContent = 'Could not load recipients. Check your access or connection and click Refresh recipients.';
+            } finally {
+                communicationLoading = false;
+                renderCommunications();
+            }
+        }
+
+        for (const [key, label] of Object.entries(kycReminderFields)) {
+            const row = document.createElement('label');
+            row.className = 'flex items-center gap-2 rounded-lg bg-slate-50 p-2.5 text-sm font-semibold';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.value = key;
+            checkbox.checked = key === 'phone' || key === 'nvqCertificateUrl';
+            const count = document.createElement('strong');
+            count.dataset.kycCount = key;
+            count.className = 'ml-auto tabular-nums text-emerald-700';
+            row.append(checkbox, document.createTextNode(label), count);
+            comm('fields').append(row);
+        }
+        for (const [id, mode] of [['kyc-tab', 'kyc'], ['ann-tab', 'announcement']]) {
+            comm(id).onclick = () => { communicationMode = mode; renderCommunications(); };
+        }
+        document.getElementById('section-communications').addEventListener('input', renderCommunications);
+        document.getElementById('section-communications').addEventListener('change', renderCommunications);
+        comm('refresh').onclick = refreshCommunications;
+        comm('back').onclick = () => comm('confirm').close();
+        comm('confirm').addEventListener('cancel', event => { if (communicationSending) event.preventDefault(); });
+        comm('review').onclick = () => {
+            if (comm('review').disabled || window.currentAdminAccess?.role !== 'SUPER_ADMIN') return;
+            const { role, recipients } = communicationSelection();
+            const kyc = communicationMode === 'kyc';
+            const priority = kyc ? 'NORMAL' : comm('priority').value;
+            const push = !kyc && comm('push').checked;
+            const title = kyc ? comm('preview-title').textContent : comm('title').value.trim();
+            const message = comm('preview-message').textContent;
+            const audiences = kyc ? recipients.map(user => `user_${user.id}`) : [role === 'all' ? 'all' : `role_${role}`];
+            const signature = JSON.stringify([audiences, title, message, priority, push, kyc]);
+            if (communicationDraft?.signature !== signature) {
+                communicationDraft = { signature, audiences, title, message, priority, kyc, push, role,
+                    messageId: doc(collection(db, 'app_announcements', 'all', 'messages')).id, saved: 0 };
+            }
+            comm('confirm-details').textContent = `${recipients.length} recipients · ${comm('role').selectedOptions[0].textContent} · ${comm('delivery').textContent}`;
+            comm('confirm').showModal();
+        };
+        comm('send').onclick = async () => {
+            const draft = communicationDraft;
+            if (!draft || communicationSending || window.currentAdminAccess?.role !== 'SUPER_ADMIN' ||
+                !auth.currentUser?.emailVerified || auth.currentUser.email?.toLowerCase() !== SUPER_ADMIN_EMAIL) return;
+            communicationSending = true;
+            comm('send').disabled = true;
+            comm('back').disabled = true;
+            let result = null;
+            try {
+                const user = auth.currentUser;
+                if (draft.push && !(await window.goldenHandAdmin?.getCredentialStatus())?.configured) {
+                    throw new Error('Configure the Firebase Admin service account in the desktop app to send push notifications.');
+                }
+                const title = draft.priority === 'CRITICAL' ? `Critical · ${draft.title}` : draft.title;
+                const payload = {
+                    title, message: draft.message, priority: draft.priority,
+                    action: draft.kyc ? 'COMPLETE_KYC_DETAILS' : 'DISMISS',
+                    createdAt: serverTimestamp(),
+                    expiresAt: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000),
+                    createdBy: user.uid,
+                };
+                while (draft.saved < draft.audiences.length) {
+                    const chunk = draft.audiences.slice(draft.saved, draft.saved + 350);
+                    const batch = writeBatch(db);
+                    for (const audience of chunk) {
+                        batch.set(doc(db, 'app_announcements', audience, 'messages', draft.messageId), payload);
+                    }
+                    await batch.commit();
+                    draft.saved += chunk.length;
+                }
+                if (draft.push) {
+                    try {
+                        result = await window.goldenHandAdmin.pushAnnouncement({
+                            idToken: await user.getIdToken(), audience: draft.audiences[0], messageId: draft.messageId,
+                        });
+                    } catch (error) {
+                        console.error('Push delivery failed after the announcement was saved', error);
+                        result = { error: true };
+                    }
+                }
+                communicationDraft = null;
+                comm('status').textContent = result?.error ? 'In-app announcement saved. Push delivery could not be confirmed.'
+                    : result ? `In-app announcement saved. Push accepted for ${result.sent} devices${result.failed ? `, ${result.failed} failed` : ''}.`
+                    : draft.kyc ? `KYC reminders sent to ${draft.saved} accounts.` : 'In-app announcement saved.';
+                comm('confirm').close();
+            } catch (error) {
+                console.error('Could not send communication', error);
+                comm('confirm-details').textContent = draft.saved
+                    ? `${draft.saved} reminders saved. Click Send again to resume.`
+                    : error.message || 'Could not send. Please try again.';
+            } finally {
+                communicationSending = false;
+                comm('send').disabled = false;
+                comm('back').disabled = false;
+                renderCommunications();
+            }
+        };
+        renderCommunications();
+
         const appMessageDialog = document.createElement('dialog');
         appMessageDialog.className = 'w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl backdrop:bg-black/50';
         appMessageDialog.innerHTML = `
@@ -3454,11 +3746,7 @@ window.webPackages = {
         });
 
         function hasMissingApprovedDetails(user) {
-            if (!['APPROVED', 'VERIFIED'].includes(String(user.kycStatus).toUpperCase())) return false;
-            const phone = String(user.phone ?? '').trim() || String(user.mobile ?? '').trim();
-            if (!phone) return true;
-            const staff = ['CAREGIVER', 'NURSE'].includes(String(user.role).toUpperCase());
-            return staff && [...Object.keys(nvqLabels), 'nvqCertificateUrl'].some(key => !String(user[key] ?? '').trim());
+            return missingReminderFields(user).length > 0;
         }
 
         window.openAppMessage = function(userId) {
@@ -3531,14 +3819,22 @@ window.webPackages = {
             const whatsapp = /^[+\d\s().-]+$/.test(phone) && /^[1-9]\d{7,14}$/.test(digits)
                 ? `https://wa.me/${digits}` : '';
             const email = String(user.email || '').trim();
-            const mailto = /^[^\s@,;:?&#]+@[^\s@,;:?&#]+\.[^\s@,;:?&#]+$/.test(email)
-                ? `mailto:${encodeURIComponent(email).replace('%40', '@')}` : '';
-            for (const [id, url] of [['profile-whatsapp', whatsapp], ['profile-email', mailto]]) {
-                const link = document.getElementById(id);
-                link.classList.toggle('hidden', !url);
-                if (url) link.href = url;
-                else link.removeAttribute('href');
-            }
+            const whatsAppLink = document.getElementById('profile-whatsapp');
+            whatsAppLink.classList.toggle('hidden', !whatsapp);
+            if (whatsapp) whatsAppLink.href = whatsapp;
+            else whatsAppLink.removeAttribute('href');
+            const emailButton = document.getElementById('profile-email');
+            const validEmail = email.length <= 254 && /^[^\s@,;:?&#]+@[^\s@,;:?&#]+\.[^\s@,;:?&#]+$/.test(email);
+            emailButton.classList.toggle('hidden', !validEmail);
+            emailButton.onclick = !validEmail ? null : async () => {
+                try {
+                    if (window.goldenHandAdmin?.openEmailComposer) await window.goldenHandAdmin.openEmailComposer(email);
+                    else window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`, '_blank', 'noopener,noreferrer');
+                } catch (error) {
+                    console.error('Could not open the email composer', error);
+                    showToast('Could not open the email composer.', 'error');
+                }
+            };
         }
 
         function kycDocumentItems(user) {
@@ -3626,15 +3922,21 @@ window.webPackages = {
             popupButton.classList.toggle('hidden', window.currentAdminAccess?.role !== 'SUPER_ADMIN');
             popupButton.onclick = () => window.openAppMessage(userId);
             const nvq = document.getElementById('modal-nvq');
+            document.getElementById('modal-nvq-section').classList.toggle('hidden', communicationRole(user) === 'CLIENT');
             nvq.replaceChildren();
-            for (const [key, label] of Object.entries(nvqLabels)) {
+            for (const [key, label] of Object.entries({ ...nvqLabels, nvqCertificateUrl: 'Certificate photo' })) {
+                const field = document.createElement('div');
+                field.className = 'min-w-0 rounded-lg bg-white px-3 py-2';
                 const term = document.createElement('dt');
                 term.className = 'text-sm font-semibold text-slate-500';
                 term.textContent = label;
                 const definition = document.createElement('dd');
-                definition.className = 'text-sm font-bold text-slate-900';
-                definition.textContent = String(user[key] ?? '').trim() || 'Not provided';
-                nvq.append(term, definition);
+                definition.className = 'break-words text-sm font-bold text-slate-900';
+                definition.textContent = key === 'nvqCertificateUrl'
+                    ? (normalizedDocumentSource(user[key]) ? 'In documents below' : 'Not uploaded')
+                    : String(user[key] ?? '').trim() || 'Not provided';
+                field.append(term, definition);
+                nvq.append(field);
             }
             document.getElementById('modal-role').innerText = `${user.role} | Wallet: Rs.${user.walletBalance || 0}`;
             const accountDateEl=document.getElementById('modal-account-created');
@@ -3668,10 +3970,10 @@ window.webPackages = {
                 caregiverSec.classList.remove('hidden'); clientSec.classList.add('hidden');
                 interviewSec.classList.remove('hidden');
                 payoutSec.classList.remove('hidden');
-                const bal = user.walletBalance || 0; payoutBal.innerText = `Rs. ${bal.toFixed(2)}`; settleBtn.onclick = () => window.settleCaregiverBalance(userId, bal);
+                const bal = Number(user.walletBalance) || 0; payoutBal.innerText = `Rs. ${bal.toFixed(2)}`; settleBtn.onclick = () => window.settleCaregiverBalance(userId, bal);
                 if(bal <= 0) { settleBtn.disabled = true; settleBtn.classList.add('opacity-50', 'cursor-not-allowed'); } else { settleBtn.disabled = false; settleBtn.classList.remove('opacity-50', 'cursor-not-allowed'); }
                 
-                document.getElementById('modal-nic').innerText = user.nicNumber || '-'; document.getElementById('modal-dob').innerText = user.dob || '-'; document.getElementById('modal-gender').innerText = user.gender || '-'; document.getElementById('modal-address').innerText = user.address || '-'; document.getElementById('modal-experience').innerText = user.experienceYears ? user.experienceYears + ' Years' : 'Fresher'; document.getElementById('modal-categories').innerText = (user.categories && user.categories.length > 0) ? user.categories.join(', ') : 'Any Category'; document.getElementById('modal-service-types').innerText = (user.preferredServiceTypes && user.preferredServiceTypes.length > 0) ? user.preferredServiceTypes.join(', ') : 'Live-in / Live-out'; document.getElementById('modal-expected-salary').innerText = user.expectedSalary ? 'Rs. ' + user.expectedSalary : 'Not specified';
+                document.getElementById('modal-nic').innerText = user.nicNumber || '-'; document.getElementById('modal-dob').innerText = user.dob || '-'; document.getElementById('modal-gender').innerText = user.gender || '-'; document.getElementById('modal-address').innerText = user.address || '-'; document.getElementById('modal-experience').innerText = user.experienceYears ? user.experienceYears + ' Years' : 'Fresher'; document.getElementById('modal-categories').innerText = (Array.isArray(user.categories) && user.categories.length > 0) ? user.categories.join(', ') : 'Any Category'; document.getElementById('modal-service-types').innerText = (Array.isArray(user.preferredServiceTypes) && user.preferredServiceTypes.length > 0) ? user.preferredServiceTypes.join(', ') : 'Live-in / Live-out'; document.getElementById('modal-expected-salary').innerText = user.expectedSalary ? 'Rs. ' + user.expectedSalary : 'Not specified';
                 const dailyRateInput = document.getElementById('modal-daily-rate');
                 const dailyRateStatus = document.getElementById('modal-daily-rate-status');
                 const saveDailyRateButton = document.getElementById('modal-save-daily-rate');
@@ -4096,7 +4398,7 @@ window.webPackages = {
             const lat = Number(user.locationLat);
             const lng = Number(user.locationLng);
             const hasLocation = Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 && (lat !== 0 || lng !== 0);
-            const isNurse = user.role === 'NURSE' || (user.role === 'CAREGIVER' && user.categories && (user.categories.includes('Nurse') || user.categories.includes('NURSE')));
+            const isNurse = isNurseProfile(user);
             const isSupportedRole = isNurse || user.role === 'CAREGIVER' || user.role === 'CLIENT';
 
             if (!hasLocation || !isSupportedRole) {
@@ -4215,7 +4517,7 @@ window.webPackages = {
             Object.keys(window.allUsersDataMap).forEach(uid => {
                 const u = window.allUsersDataMap[uid];
                 if (!matchesFilters(u)) return;
-                const isNurse = u.role === 'NURSE' || (u.role === 'CAREGIVER' && u.categories && (u.categories.includes('Nurse') || u.categories.includes('NURSE')));
+                const isNurse = isNurseProfile(u);
                 const clickAction = u.locationLat ? `focusUserOnMap(${u.locationLat}, ${u.locationLng}, '${uid}')` : `showToast('Location not shared', 'error')`;
                 const userDistrict = getUserDistrict(u);
                 const distBadge = userDistrict ? `<span class="text-[9px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded ml-1 font-bold">${escapeOps(userDistrict)}</span>` : '';
@@ -4318,7 +4620,7 @@ window.webPackages = {
                 return;
             }
             document.getElementById('header-title').innerText = titles[tabName].title; document.getElementById('header-subtitle').innerText = titles[tabName].sub;
-            ['overview', 'users', 'verification', 'bookings', 'finance', 'investments', 'webleads', 'manualjobs', 'webcontent', 'callcenter', 'seylanbank', 'special', 'leaves', 'geofence', 'reports', 'map', 'promotions', 'settings'].forEach(t => {
+            ['overview', 'users', 'communications', 'verification', 'bookings', 'finance', 'investments', 'webleads', 'manualjobs', 'webcontent', 'callcenter', 'seylanbank', 'special', 'leaves', 'geofence', 'reports', 'map', 'promotions', 'settings'].forEach(t => {
                 document.getElementById(`section-${t}`).classList.add('hidden'); document.getElementById(`tab-${t}`).className = "w-full flex items-center p-3.5 rounded-xl text-gray-300 hover:bg-gray-800 hover:text-white transition font-medium";
             });
             document.getElementById(`section-${tabName}`).classList.remove('hidden'); document.getElementById(`tab-${tabName}`).className = "w-full flex items-center p-3.5 rounded-xl bg-primary text-white shadow-md font-bold transition";
@@ -4329,6 +4631,7 @@ window.webPackages = {
             if (tabName === 'webleads') { loadWebLeads(); }
             if (tabName === 'manualjobs') { loadManualAssignments(); }
             if (tabName === 'webcontent') { loadWebContent(); }
+            if (tabName === 'communications') refreshCommunications();
         }
 
         window.loadPromotionData = async function() {

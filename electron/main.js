@@ -5,6 +5,8 @@ const { initializeApp, cert, deleteApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getDatabase } = require('firebase-admin/database');
+const { getMessaging } = require('firebase-admin/messaging');
+const { openEmailComposer, pushAnnouncement } = require('./communications-service');
 const { autoUpdater } = require('electron-updater');
 
 const { ADMIN_EMAIL, deleteUserCompletely } = require('./delete-service');
@@ -120,6 +122,7 @@ async function servicesFor(serviceAccount = null) {
     auth: getAuth(adminApp),
     db: getFirestore(adminApp),
     realtimeDb: getDatabase(adminApp),
+    messaging: getMessaging(adminApp),
   };
 }
 
@@ -192,6 +195,18 @@ function registerIpc() {
       mimeType: document.mimeType,
       filename: document.filename,
     };
+  });
+
+  ipcMain.handle('contacts:open-email', async (event, email) => {
+    assertLocalRenderer(event);
+    await openEmailComposer({ shell, app }, email);
+  });
+
+  ipcMain.handle('admin:push-announcement', async (event, request) => {
+    assertLocalRenderer(event);
+    const { auth, db, messaging } = await servicesFor();
+    const administrator = await verifyDesktopAdmin(auth, request?.idToken);
+    return pushAnnouncement({ db, messaging, administrator, audience: request?.audience, messageId: request?.messageId });
   });
 
   ipcMain.handle('portal:open-seylan', async (event) => {

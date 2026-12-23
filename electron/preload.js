@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('goldenHandAdmin', Object.freeze({
   saveDashboardUser: (request) => ipcRenderer.invoke('admin:save-dashboard-user', request),
   deleteUserCompletely: (request) => ipcRenderer.invoke('admin:delete-user-completely', request),
   openSeylanBank: () => ipcRenderer.invoke('portal:open-seylan'),
+  openEmailComposer: (email) => ipcRenderer.invoke('contacts:open-email', email),
+  pushAnnouncement: (request) => ipcRenderer.invoke('admin:push-announcement', request),
   getUpdateStatus: () => ipcRenderer.invoke('updater:get-status'),
   checkForUpdates: () => ipcRenderer.invoke('updater:check'),
   installUpdate: () => ipcRenderer.invoke('updater:install'),

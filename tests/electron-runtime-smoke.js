@@ -71,10 +71,20 @@ app.whenReady().then(async () => {
         professionalViewer: typeof openDocumentViewer,
         viewerRetry: typeof retryViewerDocument,
         newestKycFirst: document.querySelector('#pending-table-body tr')?.textContent.includes('Newest Applicant') || false,
+        communicationsTab: Boolean(document.getElementById('tab-communications') && document.querySelectorAll('#comm-fields input').length === 6),
+        announcementFields: Boolean(document.getElementById('comm-priority') && document.getElementById('comm-push')),
+        nvqProfile: Boolean(document.getElementById('modal-nvq-section')),
+        composeBridge: typeof window.goldenHandAdmin?.openEmailComposer,
+        pushBridge: typeof window.goldenHandAdmin?.pushAnnouncement,
       };
     })()`);
 
     const expected = {
+      communicationsTab: true,
+      announcementFields: true,
+      nvqProfile: true,
+      composeBridge: 'function',
+      pushBridge: 'function',
       updaterPanel: true,
       updaterText: 'Runtime updater test',
       updaterProgress: '37%',

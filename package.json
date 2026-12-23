@@ -1,6 +1,6 @@
 {
   "name": "golden-hand-admin-desktop",
-  "version": "1.0.19",
+  "version": "1.0.20",
   "private": true,
   "description": "Spark-compatible local administrator dashboard for Golden Hand Caregivers",
   "main": "electron/main.js",
