@@ -40,6 +40,10 @@ app.whenReady().then(async () => {
         { id: 'newer-user', name: 'Newest Applicant', role: 'CAREGIVER', kycStatus: 'PENDING', kycSubmittedAt: Date.now(), nicFrontUrl: 'data:image/png;base64,AAAA' }
       ].sort((first, second) => kycSubmissionMillis(second) - kycSubmissionMillis(first));
       renderKycApplications();
+      document.getElementById('comm-ann-tab').click();
+      const timing = document.getElementById('comm-timing');
+      timing.value = 'scheduled';
+      timing.dispatchEvent(new Event('change', { bubbles: true }));
       return {
         title: document.title,
         updaterPanel: Boolean(document.getElementById('desktop-update-status')),
@@ -73,6 +77,9 @@ app.whenReady().then(async () => {
         newestKycFirst: document.querySelector('#pending-table-body tr')?.textContent.includes('Newest Applicant') || false,
         communicationsTab: Boolean(document.getElementById('tab-communications') && document.querySelectorAll('#comm-fields input').length === 6),
         announcementFields: Boolean(document.getElementById('comm-priority') && document.getElementById('comm-push')),
+        announcementList: !document.getElementById('comm-live').classList.contains('hidden'),
+        announcementStartTime: !document.getElementById('comm-start-field').classList.contains('hidden'),
+        announcementScheduleDisablesPush: document.getElementById('comm-push').disabled,
         nvqProfile: Boolean(document.getElementById('modal-nvq-section')),
         composeBridge: typeof window.goldenHandAdmin?.openEmailComposer,
         pushBridge: typeof window.goldenHandAdmin?.pushAnnouncement,
@@ -82,6 +89,9 @@ app.whenReady().then(async () => {
     const expected = {
       communicationsTab: true,
       announcementFields: true,
+      announcementList: true,
+      announcementStartTime: true,
+      announcementScheduleDisablesPush: true,
       nvqProfile: true,
       composeBridge: 'function',
       pushBridge: 'function',

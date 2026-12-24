@@ -1,53 +1,180 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
+
+    // ==========================================
+    // AUTHENTICATION
+    // ==========================================
+
+    function authenticated() {
       return request.auth != null;
     }
 
+    function accountLocked() {
+      return exists(
+        /databases/$(database)/documents/account_deletion_locks/$(request.auth.uid)
+      );
+    }
+
+    function signedIn() {
+      return authenticated() && !accountLocked();
+    }
+
     function isAdmin() {
-      return signedIn()
+      return authenticated()
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'goldenhandcaregivers@gmail.com';
+        && request.auth.token.email ==
+          'goldenhandcaregivers@gmail.com';
     }
 
-    function isDashboardUser() {
+    function isOwner(uid) {
       return signedIn()
-        && exists(/databases/$(database)/documents/admin_users/$(request.auth.uid));
+        && request.auth.uid == uid;
     }
 
-    function isActiveSupplierAdmin() {
-      return isDashboardUser()
-        && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.enabled == true
-        && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.role == 'SUPPLIER_ADMIN';
-    }
-
-    function supplierManagesCaregiver(uid) {
-      return isActiveSupplierAdmin()
-        && uid in get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.caregiverIds;
-    }
+    // ==========================================
+    // ADMIN CONTROLLED PRICING
+    // ==========================================
 
     function createsWithoutAdminPricing() {
-      return !request.resource.data.keys().hasAny([
-        'dailyRate', 'pricingUnit', 'pricingUpdatedAt', 'pricingUpdatedBy'
-      ]);
+      return request.resource.data.get('dailyRate', null) == null
+        && request.resource.data.get('hourlyRate', null) == null
+        && !request.resource.data.keys().hasAny([
+          'pricingUnit',
+          'pricingUpdatedAt',
+          'pricingUpdatedBy'
+        ]);
     }
 
     function preservesAdminPricing() {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-        'dailyRate', 'pricingUnit', 'pricingUpdatedAt', 'pricingUpdatedBy'
-      ]);
+      return !request.resource.data.diff(resource.data)
+        .affectedKeys().hasAny([
+          'dailyRate',
+          'hourlyRate',
+          'pricingUnit',
+          'pricingUpdatedAt',
+          'pricingUpdatedBy'
+        ]);
     }
+
+    // ==========================================
+    // KYC APPROVAL SECURITY
+    // ==========================================
+
+    function safeNewUserApproval() {
+      return request.resource.data.get(
+          'kycStatus', 'PENDING'
+        ) == 'PENDING'
+        && request.resource.data.get(
+          'isVerified', false
+        ) == false;
+    }
+
+    function preservesKycApproval() {
+      return !request.resource.data.diff(resource.data)
+        .affectedKeys().hasAny([
+          'kycStatus',
+          'isVerified'
+        ])
+        || (
+          resource.data.get('kycStatus', 'PENDING')
+            in ['PENDING', 'REJECTED']
+          && request.resource.data.get(
+            'kycStatus', 'PENDING'
+          ) == 'PENDING'
+          && request.resource.data.get(
+            'isVerified', false
+          ) == false
+        );
+    }
+
+    // ==========================================
+    // WALLET SECURITY
+    // ==========================================
+
+    function safeInitialWallet() {
+      return request.resource.data.get(
+        'walletBalance', 0
+      ) == 0;
+    }
+
+    function preservesWallet() {
+      return !request.resource.data.diff(resource.data)
+        .affectedKeys().hasAny([
+          'walletBalance'
+        ]);
+    }
+
+    // ==========================================
+    // USER ROLE SECURITY
+    // ==========================================
+
+    function validUserRole() {
+      return request.resource.data.get('role', '')
+        in [
+          'CLIENT',
+          'CAREGIVER',
+          'NURSE'
+        ];
+    }
+
+    function preservesUserRole() {
+      return !request.resource.data.diff(resource.data)
+        .affectedKeys().hasAny(['role'])
+        || (
+          resource.data.get('profileComplete', true) == false
+          && resource.data.get('kycStatus', 'PENDING') == 'PENDING'
+          && resource.data.get('isVerified', false) == false
+          && request.resource.data.get('profileComplete', false) == true
+          && request.resource.data.get('needsRoleSelection', true) == false
+          && validUserRole()
+        );
+    }
+
+    function preservesCompletedProfile() {
+      return resource.data.get('profileComplete', true) == false
+        || (
+          request.resource.data.get('profileComplete', true) == true
+          && request.resource.data.get('needsRoleSelection', false) == false
+        );
+    }
+
+    // ==========================================
+    // WEBSITE LEAD VALIDATION
+    // ==========================================
 
     function validWebsiteLeadBase() {
       return request.resource.data.keys().hasOnly([
-          'type', 'name', 'phone', 'whatsapp', 'service', 'durationDays',
-          'startDate', 'startTime', 'address', 'status', 'timestamp',
-          'position', 'experience', 'nvq', 'slmc', 'message'
+          'type',
+          'name',
+          'phone',
+          'whatsapp',
+          'service',
+          'durationDays',
+          'startDate',
+          'startTime',
+          'address',
+          'status',
+          'timestamp',
+          'position',
+          'experience',
+          'nvq',
+          'slmc',
+          'message'
         ])
-        && request.resource.data.keys().hasAll(['type', 'name', 'status', 'timestamp'])
-        && request.resource.data.type in ['LOCAL_CLIENT', 'TOURIST', 'STAFF_APPLICATION']
+        && request.resource.data.keys().hasAll([
+          'type',
+          'name',
+          'status',
+          'timestamp'
+        ])
+        && request.resource.data.type in [
+          'LOCAL_CLIENT',
+          'TOURIST',
+          'STAFF_APPLICATION'
+        ]
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1
         && request.resource.data.name.size() <= 100
@@ -59,7 +186,12 @@ service cloud.firestore {
     function validLocalWebsiteLead() {
       return request.resource.data.type == 'LOCAL_CLIENT'
         && request.resource.data.keys().hasAll([
-          'phone', 'service', 'durationDays', 'startDate', 'startTime', 'address'
+          'phone',
+          'service',
+          'durationDays',
+          'startDate',
+          'startTime',
+          'address'
         ])
         && request.resource.data.phone is string
         && request.resource.data.phone.size() >= 7
@@ -84,7 +216,10 @@ service cloud.firestore {
     function validTouristWebsiteLead() {
       return request.resource.data.type == 'TOURIST'
         && request.resource.data.keys().hasAll([
-          'whatsapp', 'service', 'durationDays', 'address'
+          'whatsapp',
+          'service',
+          'durationDays',
+          'address'
         ])
         && request.resource.data.whatsapp is string
         && request.resource.data.whatsapp.size() >= 7
@@ -103,7 +238,12 @@ service cloud.firestore {
     function validStaffWebsiteLead() {
       return request.resource.data.type == 'STAFF_APPLICATION'
         && request.resource.data.keys().hasAll([
-          'phone', 'position', 'experience', 'nvq', 'slmc', 'message'
+          'phone',
+          'position',
+          'experience',
+          'nvq',
+          'slmc',
+          'message'
         ])
         && request.resource.data.phone is string
         && request.resource.data.phone.size() >= 7
@@ -121,102 +261,212 @@ service cloud.firestore {
         && request.resource.data.message.size() <= 1000;
     }
 
-    // Spark-plan administration is restricted to the designated verified
-    // account. The local Electron Admin SDK process bypasses client rules.
+    // ==========================================
+    // ADMIN PANEL ACCESS
+    // ==========================================
+
     match /{adminDocument=**} {
       allow read, write: if isAdmin();
     }
+
+    // ==========================================
+    // PUBLIC WEBSITE CONTENT
+    // ==========================================
 
     match /settings/website_content {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    // ==========================================
+    // WEBSITE LEADS & APPLICATIONS
+    // ==========================================
+
     match /website_leads/{leadId} {
+
       allow create: if validWebsiteLeadBase()
-        && (validLocalWebsiteLead()
+        && (
+          validLocalWebsiteLead()
           || validTouristWebsiteLead()
-          || validStaffWebsiteLead());
+          || validStaffWebsiteLead()
+        );
+
       allow read, update, delete: if isAdmin();
     }
 
-    match /admin_users/{uid} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
-      allow create, update, delete: if isAdmin();
-    }
-
-    match /admin_audit_logs/{logId} {
-      allow read, write: if isAdmin();
-    }
+    // ==========================================
+    // USER ACCOUNTS & PROFILES
+    // ==========================================
 
     match /users/{uid} {
-      allow read: if isAdmin()
-        || supplierManagesCaregiver(uid)
-        || (signedIn() && !isDashboardUser());
-      allow create: if isAdmin() || (signedIn() && !isDashboardUser() && request.auth.uid == uid && createsWithoutAdminPricing());
-      allow update: if isAdmin() || (signedIn() && !isDashboardUser() && request.auth.uid == uid && preservesAdminPricing());
+
+      // Existing app compatibility.
+      allow read: if signedIn();
+
+      allow create: if isAdmin()
+        || (
+          isOwner(uid)
+          && validUserRole()
+          && createsWithoutAdminPricing()
+          && safeNewUserApproval()
+          && safeInitialWallet()
+        );
+
+      allow update: if isAdmin()
+        || (
+          isOwner(uid)
+          && preservesAdminPricing()
+          && preservesKycApproval()
+          && preservesWallet()
+          && preservesUserRole()
+          && preservesCompletedProfile()
+        );
+
       allow delete: if isAdmin();
 
-      match /{nestedDocument=**} {
-        allow read, write: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      // Explicit subcollection path.
+      // Does not match the parent user document.
+
+      match /{subcollection}/{subdocument} {
+        allow read, write: if isAdmin()
+          || isOwner(uid);
+
+        match /{nestedCollection}/{nestedDocument=**} {
+          allow read, write: if isAdmin()
+            || isOwner(uid);
+        }
       }
     }
 
-    // Public discovery records contain only the limited fields copied by the
-    // backend. Signed-in users may browse them; owners may maintain their own
-    // profile while the migration to server-only writes is completed.
+    // ==========================================
+    // PUBLIC CAREGIVER PROFILES
+    // ==========================================
+
     match /public_profiles/{uid} {
-      allow read: if isAdmin()
-        || supplierManagesCaregiver(uid)
-        || (signedIn() && !isDashboardUser());
-      allow create: if isAdmin() || (signedIn() && !isDashboardUser() && request.auth.uid == uid && createsWithoutAdminPricing());
-      allow update: if isAdmin() || (signedIn() && !isDashboardUser() && request.auth.uid == uid && preservesAdminPricing());
+
+      allow read: if signedIn();
+
+      allow create: if isAdmin()
+        || (
+          isOwner(uid)
+          && createsWithoutAdminPricing()
+          && safeNewUserApproval()
+          && safeInitialWallet()
+        );
+
+      allow update: if isAdmin()
+        || (
+          isOwner(uid)
+          && preservesAdminPricing()
+          && preservesKycApproval()
+          && preservesWallet()
+          && preservesUserRole()
+          && preservesCompletedProfile()
+        );
+
       allow delete: if isAdmin();
     }
+
+    // ==========================================
+    // PUBLIC JOBS
+    // ==========================================
 
     match /public_jobs/{jobId} {
       allow read: if signedIn();
       allow write: if isAdmin();
     }
 
+    // ==========================================
+    // LIVE LOCATION TRACKING
+    // ==========================================
+
     match /live_locations/{uid} {
-      allow read: if isAdmin()
-        || supplierManagesCaregiver(uid)
-        || (signedIn() && !isDashboardUser());
-      allow create, update, delete: if isAdmin() || (signedIn() && !isDashboardUser() && request.auth.uid == uid);
+
+      allow read: if signedIn();
+
+      allow create, update, delete: if isAdmin()
+        || isOwner(uid);
     }
 
+    // ==========================================
+    // ACCOUNT DELETION REQUESTS
+    // ==========================================
+
+    match /account_deletion_requests/{uid} {
+
+      allow get: if isAdmin()
+        || (
+          authenticated()
+          && request.auth.uid == uid
+        );
+
+      allow list: if isAdmin();
+
+      allow create, update, delete: if false;
+    }
+
+    // ==========================================
+    // ACCOUNT DELETION LOCKS
+    // ==========================================
+
+    match /account_deletion_locks/{uid} {
+
+      allow get: if isAdmin()
+        || (
+          authenticated()
+          && request.auth.uid == uid
+        );
+
+      allow list: if isAdmin();
+
+      allow create, update, delete: if false;
+    }
+
+    // ==========================================
+    // EXISTING APPLICATION COMPATIBILITY
+    // ==========================================
+
+    // In-app announcements and KYC reminders.
     function appAnnouncementRole() {
       let role = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'CLIENT');
       return role is string && role.upper() in ['CAREGIVER', 'NURSE']
         ? role.upper() : 'CLIENT';
     }
 
-    match /app_announcements/{audience}/messages/{messageId} {
-      allow read: if isAdmin() || (signedIn() && !isDashboardUser() && (
-        audience == 'all'
-        || audience == 'user_' + request.auth.uid
-        || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
-          && audience == 'role_' + appAnnouncementRole())
-      ));
+    match /app_announcements/{audience}/{delivery}/{messageId} {
+      allow read: if isAdmin() || (delivery in ['messages', 'scheduled_messages'] &&
+        signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && (audience == 'all'
+          || audience == 'user_' + request.auth.uid
+          || audience == 'role_' + appAnnouncementRole())
+      );
       allow write: if isAdmin();
     }
 
-    // Transitional compatibility rule: the current Android/Flutter clients
-    // still perform booking, chat, wallet and care-log writes directly. This
-    // closes anonymous public access immediately without breaking those live
-    // flows. These collections should move to callable functions before this
-    // fallback is replaced with strict per-document ownership rules.
     match /{collection}/{document} {
+
       allow read, write: if signedIn()
-        && !isDashboardUser()
         && collection != 'users'
         && collection != 'public_profiles'
         && collection != 'public_jobs'
         && collection != 'live_locations'
+        && collection != 'account_deletion_requests'
+        && collection != 'account_deletion_locks'
+        && collection != 'website_leads'
         && collection != 'app_announcements'
-        && collection != 'admin_users'
-        && collection != 'admin_audit_logs';
+        && collection != 'settings';
+    }
+
+    // ==========================================
+    // APPLICATION SETTINGS
+    // ==========================================
+
+    match /settings/{document} {
+
+      allow read: if signedIn();
+
+      allow write: if isAdmin();
     }
   }
 }

@@ -28,6 +28,31 @@ test('bulk KYC reminders count only approved accounts once and respect role filt
   assert.deepEqual([...state.recipients()], []);
 });
 
+test('live popup list includes legacy and scheduled messages and groups reminder copies', () => {
+  const html = readFileSync(join(__dirname, '../index.html'), 'utf8');
+  const script = html.slice(html.indexOf('const announcementCollections ='), html.indexOf('function announcementAudienceLabel('));
+  const state = {};
+  runInNewContext(`${script}\nthis.schedule = scheduledAnnouncementTime; this.groups = liveAnnouncementGroups;`, state);
+  const timestamp = toMillis => ({ toMillis: () => toMillis });
+  const fixture = (id, path, expiresAt, startsAt) => ({
+    id, ref: { path },
+    data: () => ({ expiresAt: timestamp(expiresAt), startsAt: timestamp(startsAt) }),
+  });
+  const docs = [
+    fixture('bulk', 'app_announcements/user_first/messages/bulk', 300, 75),
+    fixture('bulk', 'app_announcements/user_second/messages/bulk', 300, 75),
+    fixture('future', 'app_announcements/role_NURSE/scheduled_messages/future', 400, 200),
+    fixture('stopped', 'app_announcements/all/messages/stopped', 0, 50),
+    fixture('ended', 'app_announcements/all/messages/ended', 100, 25),
+    fixture('chat', 'chats/booking/messages/chat', 500, 50),
+  ];
+  const groups = state.groups(docs, 100);
+  assert.deepEqual(Array.from(groups, group => group.refs.length), [2, 1]);
+  assert.deepEqual(Array.from(groups, group => group.startsAt), [75, 200]);
+  assert.equal(state.schedule('2026-12-24T09:15'), Date.parse('2026-12-24T03:45:00Z'));
+  assert.ok(Number.isNaN(state.schedule('')));
+});
+
 test('email opens a filled compose window even if Windows points mailto to a browser', async () => {
   const launch = [];
   const shell = { openExternal: async url => { launch.push(url); } };

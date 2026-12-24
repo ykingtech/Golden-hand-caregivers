@@ -223,6 +223,13 @@
                                 <label class="block text-sm font-semibold">Message
                                     <textarea id="comm-message" rows="4" maxlength="1000" class="mt-1 block w-full rounded-lg border p-2"></textarea>
                                 </label>
+                                <label class="block text-sm font-semibold">Delivery time
+                                    <select id="comm-timing" class="mt-1 block w-full rounded-lg border bg-white p-2"><option value="now">Send now</option><option value="scheduled">Schedule</option></select>
+                                </label>
+                                <label id="comm-start-field" class="hidden block text-sm font-semibold">Start date and time (Sri Lanka)
+                                    <input id="comm-start" type="datetime-local" class="mt-1 block w-full rounded-lg border p-2" aria-describedby="comm-schedule-help">
+                                </label>
+                                <p id="comm-schedule-help" class="hidden text-sm text-slate-600">Choose a future time. Scheduled popups appear in the updated mobile app.</p>
                                 <label class="flex items-center gap-2 text-sm font-semibold"><input id="comm-push" type="checkbox"> Also send a push notification</label>
                             </div>
                         </div>
@@ -246,8 +253,25 @@
                             <p id="comm-status" role="status" class="mt-2 text-sm font-semibold text-slate-700"></p>
                         </div>
                     </div>
+                    <section id="comm-live" class="hidden rounded-2xl border border-slate-200 bg-white p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-lg font-black text-slate-900">Active and scheduled popups</h2>
+                            <button id="comm-live-refresh" type="button" class="rounded-lg border px-3 py-2 text-sm font-bold">Refresh list</button>
+                        </div>
+                        <p id="comm-live-status" role="status" class="my-2 text-sm text-slate-600"></p>
+                        <ul id="comm-live-list" class="grid gap-2"></ul>
+                    </section>
+                    <dialog id="comm-stop-dialog" class="w-full max-w-md rounded-2xl p-5 backdrop:bg-black/50">
+                        <h2 class="text-lg font-black">Stop popup</h2>
+                        <p id="comm-stop-details" class="my-3 break-words text-sm text-slate-700"></p>
+                        <p class="my-3 text-sm text-slate-600">This stops future displays. Notifications already delivered stay on recipients’ devices.</p>
+                        <div class="flex justify-end gap-2">
+                            <button id="comm-stop-back" type="button" class="rounded-lg border px-3 py-2 font-semibold">Back</button>
+                            <button id="comm-stop-confirm" type="button" class="rounded-lg bg-red-700 px-4 py-2 font-bold text-white disabled:opacity-50">Stop popup</button>
+                        </div>
+                    </dialog>
                     <dialog id="comm-confirm" class="w-full max-w-md rounded-2xl p-5 backdrop:bg-black/50">
-                        <h2 class="text-lg font-black">Review send</h2>
+                        <h2 id="comm-confirm-title" class="text-lg font-black">Review send</h2>
                         <p id="comm-confirm-details" class="my-3 text-sm text-slate-700"></p>
                         <div class="flex justify-end gap-2">
                             <button id="comm-back" type="button" class="rounded-lg border px-3 py-2 font-semibold">Back</button>
@@ -1757,7 +1781,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-        import { getFirestore, collection, query, where, getDoc, getDocs, getDocsFromServer, doc, updateDoc, setDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        import { getFirestore, collection, collectionGroup, query, where, getDoc, getDocs, getDocsFromServer, doc, updateDoc, setDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
         import { getDatabase, ref as databaseRef, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
         const firebaseConfig = {
@@ -1874,6 +1898,7 @@
             } else {
                 clearSupplierSubscriptions();
                 stopUserDatabaseListener();
+                stopAnnouncementList();
                 window.currentAdminAccess = null;
                 loginScreen.classList.remove('hidden');
                 dashboardScreen.classList.add('hidden');
@@ -3529,6 +3554,160 @@ window.webPackages = {
         let communicationLoading = false;
         let communicationSending = false;
         let communicationDraft = null;
+        const announcementCollections = ['messages', 'scheduled_messages'];
+        const sriLankaTime = new Intl.DateTimeFormat('en-LK', {
+            timeZone: 'Asia/Colombo', dateStyle: 'medium', timeStyle: 'short',
+        });
+        const announcementSnapshots = new Map();
+        const announcementUnsubscribers = [];
+        let announcementListTimer;
+        let announcementListNotice = '';
+        let selectedAnnouncement;
+        let stoppingAnnouncement = false;
+
+        function scheduledAnnouncementTime(value) {
+            return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
+                ? Date.parse(`${value}:00+05:30`) : NaN;
+        }
+
+        function liveAnnouncementGroups(documents, now) {
+            const groups = new Map();
+            for (const item of documents) {
+                const path = item.ref.path.split('/');
+                if (path.length !== 4 || path[0] !== 'app_announcements' || !announcementCollections.includes(path[2])) continue;
+                const data = item.data();
+                const expiresAt = data.expiresAt?.toMillis?.();
+                if (!(expiresAt > now)) continue;
+                const startsAt = data.startsAt?.toMillis?.() ?? data.createdAt?.toMillis?.();
+                const key = `${path[2]}/${item.id}`;
+                const group = groups.get(key) ?? { data, startsAt, expiresAt, refs: [], audiences: [] };
+                group.refs.push(item.ref);
+                group.audiences.push(path[1]);
+                groups.set(key, group);
+            }
+            return [...groups.values()].sort((a, b) => {
+                const aUpcoming = a.startsAt > now;
+                const bUpcoming = b.startsAt > now;
+                return Number(aUpcoming) - Number(bUpcoming) ||
+                    (aUpcoming ? a.startsAt - b.startsAt : (b.startsAt ?? 0) - (a.startsAt ?? 0));
+            });
+        }
+
+        function announcementAudienceLabel(audiences) {
+            if (audiences.length > 1) return `${audiences.length} individual accounts`;
+            const audience = audiences[0];
+            const roles = { all: 'All roles', role_CLIENT: 'Clients', role_CAREGIVER: 'Caregivers', role_NURSE: 'Nurses' };
+            return roles[audience] ?? (audience.startsWith('user_') ? `User ${audience.slice(5)}` : audience);
+        }
+
+        function renderAnnouncementList() {
+            clearTimeout(announcementListTimer);
+            const now = Date.now();
+            const sources = [...announcementSnapshots.values()];
+            const groups = liveAnnouncementGroups(sources.flatMap(source => source.docs ?? []), now);
+            const rows = [];
+            let nextChange = Infinity;
+            for (const group of groups) {
+                const scheduled = group.startsAt > now;
+                nextChange = Math.min(nextChange, group.expiresAt, scheduled ? group.startsAt : Infinity);
+                const row = document.createElement('li');
+                row.className = 'flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 p-3';
+                const details = document.createElement('div');
+                details.className = 'min-w-0 flex-1 break-words';
+                const title = document.createElement('h3');
+                title.className = 'font-bold text-slate-900';
+                title.textContent = group.data.title || 'Untitled popup';
+                const message = document.createElement('p');
+                message.className = 'whitespace-pre-wrap text-sm text-slate-700';
+                message.textContent = group.data.message || '';
+                const metadata = document.createElement('p');
+                metadata.className = 'mt-1 text-xs font-semibold text-slate-600';
+                metadata.textContent = [
+                    scheduled ? 'Scheduled' : 'Active', announcementAudienceLabel(group.audiences),
+                    group.data.action === 'COMPLETE_KYC_DETAILS' ? 'KYC reminder' : group.data.priority === 'CRITICAL' ? 'Critical' : 'Announcement',
+                    Number.isFinite(group.startsAt) ? `Starts ${sriLankaTime.format(group.startsAt)}` : '',
+                    `Ends ${sriLankaTime.format(group.expiresAt)} (Sri Lanka)`,
+                ].filter(Boolean).join(' · ');
+                if (group.data.createdBy) metadata.title = `Created by ${group.data.createdBy}`;
+                details.append(title, message, metadata);
+                const stop = document.createElement('button');
+                stop.type = 'button';
+                stop.className = 'rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-700';
+                stop.textContent = 'Stop';
+                stop.setAttribute('aria-label', `Stop ${title.textContent}`);
+                stop.onclick = () => {
+                    selectedAnnouncement = group;
+                    comm('stop-details').textContent = `${title.textContent} · ${announcementAudienceLabel(group.audiences)}`;
+                    comm('stop-dialog').showModal();
+                };
+                row.append(details, stop);
+                rows.push(row);
+            }
+            comm('live-list').replaceChildren(...rows);
+            comm('live-status').textContent = announcementListNotice || (sources.some(source => source.error)
+                ? 'Part of the list could not load. Check the connection and Firestore indexes, then refresh.'
+                : sources.length < announcementCollections.length || sources.some(source => source.waiting)
+                    ? 'Connecting to Firestore…'
+                    : rows.length ? `${rows.length} active or scheduled` : 'No active or scheduled popups.');
+            if (Number.isFinite(nextChange)) {
+                announcementListTimer = setTimeout(renderAnnouncementList, Math.min(Math.max(0, nextChange - Date.now()), 2147483647));
+            }
+        }
+
+        function stopAnnouncementList() {
+            for (const unsubscribe of announcementUnsubscribers.splice(0)) unsubscribe();
+            clearTimeout(announcementListTimer);
+            announcementSnapshots.clear();
+            announcementListNotice = '';
+            comm('live-list').replaceChildren();
+        }
+
+        function startAnnouncementList() {
+            if (announcementUnsubscribers.length || window.currentAdminAccess?.role !== 'SUPER_ADMIN' || !auth.currentUser) return;
+            const now = Timestamp.now();
+            for (const name of announcementCollections) {
+                const source = query(collectionGroup(db, name), where('expiresAt', '>', now));
+                announcementUnsubscribers.push(onSnapshot(source, { includeMetadataChanges: true }, snapshot => {
+                    announcementSnapshots.set(name, { docs: snapshot.docs, waiting: snapshot.metadata.fromCache });
+                    renderAnnouncementList();
+                }, error => {
+                    console.error('Could not list app announcements', error);
+                    announcementSnapshots.set(name, { error: true });
+                    renderAnnouncementList();
+                }));
+            }
+            renderAnnouncementList();
+        }
+
+        async function stopSelectedAnnouncement() {
+            const group = selectedAnnouncement;
+            const user = auth.currentUser;
+            if (!group || stoppingAnnouncement || window.currentAdminAccess?.role !== 'SUPER_ADMIN' || !user) return;
+            stoppingAnnouncement = true;
+            comm('stop-confirm').disabled = true;
+            comm('stop-back').disabled = true;
+            announcementListNotice = '';
+            try {
+                for (let offset = 0; offset < group.refs.length; offset += 350) {
+                    const batch = writeBatch(db);
+                    for (const ref of group.refs.slice(offset, offset + 350)) {
+                        batch.update(ref, { expiresAt: Timestamp.fromMillis(0), stoppedAt: serverTimestamp(), stoppedBy: user.uid });
+                    }
+                    await batch.commit();
+                }
+                announcementListNotice = 'Popup stopped.';
+            } catch (error) {
+                console.error('Could not stop app popup', error);
+                announcementListNotice = 'Could not stop every copy. Refresh the list and retry any remaining popup.';
+            } finally {
+                selectedAnnouncement = null;
+                stoppingAnnouncement = false;
+                comm('stop-confirm').disabled = false;
+                comm('stop-back').disabled = false;
+                comm('stop-dialog').close();
+                if (announcementUnsubscribers.length) renderAnnouncementList();
+            }
+        }
 
         function communicationRole(user) {
             const role = String(user.role ?? '').trim().toUpperCase();
@@ -3560,9 +3739,15 @@ window.webPackages = {
         function renderCommunications() {
             const kyc = communicationMode === 'kyc';
             const critical = !kyc && comm('priority').value === 'CRITICAL';
+            const scheduled = !kyc && comm('timing').value === 'scheduled';
+            const start = scheduled ? scheduledAnnouncementTime(comm('start').value) : null;
             const { eligible, recipients } = communicationSelection();
             comm('kyc').classList.toggle('hidden', !kyc);
             comm('ann').classList.toggle('hidden', kyc);
+            comm('live').classList.toggle('hidden', kyc);
+            comm('start-field').classList.toggle('hidden', !scheduled);
+            comm('schedule-help').classList.toggle('hidden', !scheduled);
+            comm('push').disabled = scheduled;
             for (const [button, active] of [[comm('kyc-tab'), kyc], [comm('ann-tab'), !kyc]]) {
                 button.setAttribute('aria-pressed', String(active));
                 button.classList.toggle('bg-emerald-100', active);
@@ -3578,8 +3763,11 @@ window.webPackages = {
             comm('preview-message').textContent = kyc ? 'A few details are missing. Open your profile to complete them.' : comm('message').value.trim() || 'Your message';
             comm('preview-action').textContent = kyc ? 'Add details' : 'Close';
             comm('delivery').textContent = kyc ? 'In-app popup · One reminder per matching account'
+                : scheduled ? Number.isFinite(start) ? `In-app popup · ${sriLankaTime.format(start)} (Sri Lanka)` : 'Choose when the in-app popup should start.'
                 : comm('push').checked ? 'In-app popup + push notification' : 'In-app popup';
+            comm('review').textContent = scheduled ? 'Review schedule' : 'Review send';
             comm('review').disabled = communicationLoading || communicationSending || !recipients.length ||
+                (scheduled && !(start > Date.now())) ||
                 (!kyc && (!comm('title').value.trim() || !comm('message').value.trim()));
         }
 
@@ -3621,8 +3809,17 @@ window.webPackages = {
             comm('fields').append(row);
         }
         for (const [id, mode] of [['kyc-tab', 'kyc'], ['ann-tab', 'announcement']]) {
-            comm(id).onclick = () => { communicationMode = mode; renderCommunications(); };
+            comm(id).onclick = () => {
+                communicationMode = mode;
+                if (mode === 'announcement') startAnnouncementList();
+                else stopAnnouncementList();
+                renderCommunications();
+            };
         }
+        comm('live-refresh').onclick = () => { stopAnnouncementList(); startAnnouncementList(); };
+        comm('stop-back').onclick = () => comm('stop-dialog').close();
+        comm('stop-dialog').addEventListener('cancel', event => { if (stoppingAnnouncement) event.preventDefault(); });
+        comm('stop-confirm').onclick = stopSelectedAnnouncement;
         document.getElementById('section-communications').addEventListener('input', renderCommunications);
         document.getElementById('section-communications').addEventListener('change', renderCommunications);
         comm('refresh').onclick = refreshCommunications;
@@ -3632,16 +3829,21 @@ window.webPackages = {
             if (comm('review').disabled || window.currentAdminAccess?.role !== 'SUPER_ADMIN') return;
             const { role, recipients } = communicationSelection();
             const kyc = communicationMode === 'kyc';
+            const scheduled = !kyc && comm('timing').value === 'scheduled';
+            const startsAt = scheduled ? scheduledAnnouncementTime(comm('start').value) : null;
             const priority = kyc ? 'NORMAL' : comm('priority').value;
-            const push = !kyc && comm('push').checked;
+            const push = !kyc && !scheduled && comm('push').checked;
             const title = kyc ? comm('preview-title').textContent : comm('title').value.trim();
             const message = comm('preview-message').textContent;
             const audiences = kyc ? recipients.map(user => `user_${user.id}`) : [role === 'all' ? 'all' : `role_${role}`];
-            const signature = JSON.stringify([audiences, title, message, priority, push, kyc]);
+            const signature = JSON.stringify([audiences, title, message, priority, push, kyc, startsAt]);
             if (communicationDraft?.signature !== signature) {
-                communicationDraft = { signature, audiences, title, message, priority, kyc, push, role,
-                    messageId: doc(collection(db, 'app_announcements', 'all', 'messages')).id, saved: 0 };
+                const collectionName = scheduled ? 'scheduled_messages' : 'messages';
+                communicationDraft = { signature, audiences, title, message, priority, kyc, push, startsAt, collectionName,
+                    messageId: doc(collection(db, 'app_announcements', 'all', collectionName)).id, saved: 0 };
             }
+            comm('confirm-title').textContent = scheduled ? 'Review schedule' : 'Review send';
+            comm('send').textContent = scheduled ? 'Schedule popup' : 'Send';
             comm('confirm-details').textContent = `${recipients.length} recipients · ${comm('role').selectedOptions[0].textContent} · ${comm('delivery').textContent}`;
             comm('confirm').showModal();
         };
@@ -3655,6 +3857,9 @@ window.webPackages = {
             let result = null;
             try {
                 const user = auth.currentUser;
+                if (draft.startsAt !== null && !(draft.startsAt > Date.now())) {
+                    throw new Error('The scheduled time has passed. Go back and choose a future time.');
+                }
                 if (draft.push && !(await window.goldenHandAdmin?.getCredentialStatus())?.configured) {
                     throw new Error('Configure the Firebase Admin service account in the desktop app to send push notifications.');
                 }
@@ -3663,14 +3868,15 @@ window.webPackages = {
                     title, message: draft.message, priority: draft.priority,
                     action: draft.kyc ? 'COMPLETE_KYC_DETAILS' : 'DISMISS',
                     createdAt: serverTimestamp(),
-                    expiresAt: Timestamp.fromMillis(Date.now() + 30 * 24 * 60 * 60 * 1000),
+                    expiresAt: Timestamp.fromMillis((draft.startsAt ?? Date.now()) + 30 * 24 * 60 * 60 * 1000),
                     createdBy: user.uid,
                 };
+                if (draft.startsAt !== null) payload.startsAt = Timestamp.fromMillis(draft.startsAt);
                 while (draft.saved < draft.audiences.length) {
                     const chunk = draft.audiences.slice(draft.saved, draft.saved + 350);
                     const batch = writeBatch(db);
                     for (const audience of chunk) {
-                        batch.set(doc(db, 'app_announcements', audience, 'messages', draft.messageId), payload);
+                        batch.set(doc(db, 'app_announcements', audience, draft.collectionName, draft.messageId), payload);
                     }
                     await batch.commit();
                     draft.saved += chunk.length;
@@ -3688,6 +3894,7 @@ window.webPackages = {
                 communicationDraft = null;
                 comm('status').textContent = result?.error ? 'In-app announcement saved. Push delivery could not be confirmed.'
                     : result ? `In-app announcement saved. Push accepted for ${result.sent} devices${result.failed ? `, ${result.failed} failed` : ''}.`
+                    : draft.startsAt !== null ? `Popup scheduled for ${sriLankaTime.format(draft.startsAt)} (Sri Lanka).`
                     : draft.kyc ? `KYC reminders sent to ${draft.saved} accounts.` : 'In-app announcement saved.';
                 comm('confirm').close();
             } catch (error) {
@@ -4631,7 +4838,12 @@ window.webPackages = {
             if (tabName === 'webleads') { loadWebLeads(); }
             if (tabName === 'manualjobs') { loadManualAssignments(); }
             if (tabName === 'webcontent') { loadWebContent(); }
-            if (tabName === 'communications') refreshCommunications();
+            if (tabName === 'communications') {
+                refreshCommunications();
+                if (communicationMode === 'announcement') startAnnouncementList();
+            } else {
+                stopAnnouncementList();
+            }
         }
 
         window.loadPromotionData = async function() {
